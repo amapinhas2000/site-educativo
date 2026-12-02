@@ -1,11 +1,12 @@
 /**
  * Camada de Persistência Modular do Saber64
  * -----------------------------------------
- * Estruturada no padrão Repository para permitir trocar facilmente `LocalStorageAdapter`
- * por `FirebaseAdapter` ou `SupabaseAdapter` no futuro sem alterar a UI.
+ * Usa Supabase (`saber64_players`) quando configurado + cache local em `localStorage`
+ * para resposta imediata e fallback automático caso as tabelas ainda não estejam criadas.
  */
 
 import { computePlayerStats } from '../utils/levelSystem';
+import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 
 const STORAGE_KEYS = {
   PLAYERS: 'saber64_v1_players',
@@ -76,8 +77,56 @@ function createDemoPlayers() {
   ];
 }
 
-class LocalStorageAdapter {
-  _ensureSeeded() {
+function rowToPlayer(row) {
+  const rawProgress = row.progress || {};
+  const fallbackClass = rawProgress._classroom;
+  const cleanProgress = { ...rawProgress };
+  delete cleanProgress._classroom;
+
+  return {
+    id: row.id,
+    username: row.username,
+    pin: row.pin,
+    avatarId: row.avatar_id || 'robo',
+    classroom: row.classroom || fallbackClass || 'Geral',
+    xp: row.xp || 0,
+    isDemo: Boolean(row.is_demo),
+    progress: cleanProgress,
+    createdAt: row.created_at || new Date().toISOString(),
+  };
+}
+
+function playerToRow(p, includeClassroomCol = true) {
+  const classroom = p.classroom || 'Geral';
+  const progressWithMeta = {
+    ...(p.progress || {}),
+    _classroom: classroom,
+  };
+
+  const row = {
+    id: p.id,
+    username: p.username,
+    pin: p.pin,
+    avatar_id: p.avatarId || 'robo',
+    xp: p.xp || 0,
+    is_demo: Boolean(p.isDemo),
+    progress: progressWithMeta,
+    created_at: p.createdAt || new Date().toISOString(),
+  };
+
+  if (includeClassroomCol) {
+    row.classroom = classroom;
+  }
+  return row;
+}
+
+class HybridStorageService {
+  constructor() {
+    this.cloudReady = isSupabaseConfigured;
+    this.hasClassroomColumn = true;
+  }
+
+  _ensureLocalSeeded() {
     const initialized = localStorage.getItem(STORAGE_KEYS.INITIALIZED);
     if (!initialized) {
       localStorage.setItem(STORAGE_KEYS.PLAYERS, JSON.stringify(createDemoPlayers()));
@@ -85,8 +134,8 @@ class LocalStorageAdapter {
     }
   }
 
-  _readPlayers() {
-    this._ensureSeeded();
+  _readLocalPlayers() {
+    this._ensureLocalSeeded();
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.PLAYERS);
       const parsed = raw ? JSON.parse(raw) : [];
@@ -96,17 +145,74 @@ class LocalStorageAdapter {
     }
   }
 
-  _writePlayers(players) {
+  _writeLocalPlayers(players) {
     localStorage.setItem(STORAGE_KEYS.PLAYERS, JSON.stringify(players));
     localStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
   }
 
+  /** Sincroniza jogadores da nuvem (Supabase) para o cache local */
+  async refreshFromCloud() {
+    if (!isSupabaseConfigured || !supabase) {
+      return this._readLocalPlayers();
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('saber64_players')
+        .select('*')
+        .order('xp', { ascending: false });
+
+      if (error) {
+        this.cloudReady = false;
+        return this._readLocalPlayers();
+      }
+
+      this.cloudReady = true;
+
+      if (!data || data.length === 0) {
+        // Semeia os 3 jogadores demo na nuvem na primeira inicialização
+        const demos = createDemoPlayers();
+        await this._upsertCloudRows(demos);
+        this._writeLocalPlayers(demos);
+        return demos;
+      }
+
+      const players = data.map(rowToPlayer);
+      this._writeLocalPlayers(players);
+      return players;
+    } catch {
+      this.cloudReady = false;
+      return this._readLocalPlayers();
+    }
+  }
+
+  /** Assina atualizações em tempo real do Ranking Geral no Supabase */
+  subscribePlayers(onChange) {
+    if (!isSupabaseConfigured || !supabase) return () => {};
+
+    const channel = supabase
+      .channel('saber64_players_realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'saber64_players' },
+        async () => {
+          await this.refreshFromCloud();
+          onChange();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }
+
   getAllPlayers() {
-    return this._readPlayers();
+    return this._readLocalPlayers();
   }
 
   getRanking() {
-    const players = this._readPlayers().map((player) => {
+    const players = this._readLocalPlayers().map((player) => {
       const stats = computePlayerStats(player);
       return {
         ...player,
@@ -125,7 +231,7 @@ class LocalStorageAdapter {
 
   getPlayerById(id) {
     if (!id) return null;
-    return this._readPlayers().find((p) => p.id === id) || null;
+    return this._readLocalPlayers().find((p) => p.id === id) || null;
   }
 
   getSessionPlayer() {
@@ -141,7 +247,30 @@ class LocalStorageAdapter {
     }
   }
 
-  registerPlayer({ username, pin, avatarId }) {
+  async _upsertCloudRows(playersList) {
+    if (!isSupabaseConfigured || !supabase || !playersList.length) return;
+    try {
+      const { error } = await supabase
+        .from('saber64_players')
+        .upsert(playersList.map((p) => playerToRow(p, this.hasClassroomColumn)));
+
+      // Auto-recuperação caso a coluna `classroom` ainda não exista na tabela
+      if (error && (error.code === 'PGRST204' || String(error.message).includes('classroom'))) {
+        this.hasClassroomColumn = false;
+        await supabase
+          .from('saber64_players')
+          .upsert(playersList.map((p) => playerToRow(p, false)));
+      }
+    } catch {
+      // ignora em caso de erro de rede temporário
+    }
+  }
+
+  async _upsertCloudPlayer(player) {
+    return this._upsertCloudRows([player]);
+  }
+
+  async registerPlayer({ username, pin, avatarId, classroom = 'Geral' }) {
     const cleanName = username.trim();
     if (cleanName.length < 2 || cleanName.length > 18) {
       return { ok: false, error: 'O nome deve ter entre 2 e 18 caracteres.' };
@@ -150,7 +279,7 @@ class LocalStorageAdapter {
       return { ok: false, error: 'O PIN precisa ter exatamente 4 números.' };
     }
 
-    const players = this._readPlayers();
+    const players = await this.refreshFromCloud();
     const exists = players.some(
       (p) => p.username.toLowerCase() === cleanName.toLowerCase()
     );
@@ -163,22 +292,24 @@ class LocalStorageAdapter {
       username: cleanName,
       pin,
       avatarId: avatarId || 'robo',
+      classroom: (classroom || 'Geral').trim() || 'Geral',
       xp: 0,
       isDemo: false,
       createdAt: new Date().toISOString(),
       progress: {},
     };
 
-    players.push(newPlayer);
-    this._writePlayers(players);
+    const next = [...players, newPlayer];
+    this._writeLocalPlayers(next);
     this.setSessionPlayerId(newPlayer.id);
+    await this._upsertCloudPlayer(newPlayer);
 
     return { ok: true, player: newPlayer };
   }
 
-  loginPlayer({ username, pin }) {
+  async loginPlayer({ username, pin }) {
     const cleanName = username.trim();
-    const players = this._readPlayers();
+    const players = await this.refreshFromCloud();
     const found = players.find(
       (p) => p.username.toLowerCase() === cleanName.toLowerCase()
     );
@@ -195,7 +326,7 @@ class LocalStorageAdapter {
   }
 
   saveStageResult(playerId, { worldId, stageNumber, stars, xpEarned, percent, passed }) {
-    const players = this._readPlayers();
+    const players = this._readLocalPlayers();
     const idx = players.findIndex((p) => p.id === playerId);
     if (idx === -1) return null;
 
@@ -217,7 +348,8 @@ class LocalStorageAdapter {
     player.progress = progress;
 
     players[idx] = player;
-    this._writePlayers(players);
+    this._writeLocalPlayers(players);
+    this._upsertCloudPlayer(player);
 
     return {
       player,
@@ -228,7 +360,7 @@ class LocalStorageAdapter {
 
   addBonusXp(playerId, xpEarned) {
     if (!playerId || !xpEarned || xpEarned <= 0) return null;
-    const players = this._readPlayers();
+    const players = this._readLocalPlayers();
     const idx = players.findIndex((p) => p.id === playerId);
     if (idx === -1) return null;
 
@@ -236,7 +368,8 @@ class LocalStorageAdapter {
     const previousXp = player.xp || 0;
     player.xp = previousXp + Math.round(xpEarned);
     players[idx] = player;
-    this._writePlayers(players);
+    this._writeLocalPlayers(players);
+    this._upsertCloudPlayer(player);
 
     return {
       player,
@@ -246,60 +379,85 @@ class LocalStorageAdapter {
   }
 
   resetPlayerProgress(playerId) {
-    const players = this._readPlayers();
+    const players = this._readLocalPlayers();
     const idx = players.findIndex((p) => p.id === playerId);
     if (idx === -1) return false;
-    players[idx] = {
-      ...players[idx],
-      xp: 0,
-      progress: {},
-    };
-    this._writePlayers(players);
+    const updated = { ...players[idx], xp: 0, progress: {} };
+    players[idx] = updated;
+    this._writeLocalPlayers(players);
+    this._upsertCloudPlayer(updated);
     return true;
   }
 
   updatePlayerPin(playerId, newPin) {
     if (!/^\d{4}$/.test(newPin)) return false;
-    const players = this._readPlayers();
+    const players = this._readLocalPlayers();
     const idx = players.findIndex((p) => p.id === playerId);
     if (idx === -1) return false;
-    players[idx] = { ...players[idx], pin: newPin };
-    this._writePlayers(players);
+    const updated = { ...players[idx], pin: newPin };
+    players[idx] = updated;
+    this._writeLocalPlayers(players);
+    this._upsertCloudPlayer(updated);
     return true;
   }
 
-  deletePlayer(playerId) {
-    const players = this._readPlayers().filter((p) => p.id !== playerId);
-    this._writePlayers(players);
+  async deletePlayer(playerId) {
+    const players = this._readLocalPlayers().filter((p) => p.id !== playerId);
+    this._writeLocalPlayers(players);
     if (localStorage.getItem(STORAGE_KEYS.SESSION_PLAYER_ID) === playerId) {
       this.setSessionPlayerId(null);
+    }
+    if (isSupabaseConfigured && supabase) {
+      try {
+        await supabase.from('saber64_players').delete().eq('id', playerId);
+      } catch {
+        // ignore
+      }
     }
     return true;
   }
 
-  removeDemoPlayers() {
-    const players = this._readPlayers().filter((p) => !p.isDemo);
-    this._writePlayers(players);
+  async removeDemoPlayers() {
+    const players = this._readLocalPlayers().filter((p) => !p.isDemo);
+    this._writeLocalPlayers(players);
     const currentId = localStorage.getItem(STORAGE_KEYS.SESSION_PLAYER_ID);
     if (currentId && !players.some((p) => p.id === currentId)) {
       this.setSessionPlayerId(null);
     }
+    if (isSupabaseConfigured && supabase) {
+      try {
+        await supabase.from('saber64_players').delete().eq('is_demo', true);
+      } catch {
+        // ignore
+      }
+    }
     return true;
   }
 
-  resetAllData({ withDemo = false } = {}) {
+  async resetAllData({ withDemo = false } = {}) {
     const nextPlayers = withDemo ? createDemoPlayers() : [];
-    this._writePlayers(nextPlayers);
+    this._writeLocalPlayers(nextPlayers);
     this.setSessionPlayerId(null);
+    if (isSupabaseConfigured && supabase) {
+      try {
+        await supabase.from('saber64_players').delete().neq('id', '');
+        if (withDemo) {
+          await this._upsertCloudRows(nextPlayers);
+        }
+      } catch {
+        // ignore
+      }
+    }
     return true;
   }
 
   exportClassReportCSV() {
     const ranking = this.getRanking();
-    const header = ['Posicao', 'Jogador', 'Nivel', 'Titulo', 'XP Total', 'Estrelas', 'Fases Concluidas'];
+    const header = ['Posicao', 'Jogador', 'Turma', 'Nivel', 'Titulo', 'XP Total', 'Estrelas', 'Fases Concluidas'];
     const rows = ranking.map((p, index) => [
       index + 1,
       `"${p.username.replace(/"/g, '""')}"`,
+      `"${(p.classroom || 'Geral').replace(/"/g, '""')}"`,
       p.levelInfo.level,
       `"${p.levelInfo.title}"`,
       p.xp,
@@ -310,4 +468,4 @@ class LocalStorageAdapter {
   }
 }
 
-export const storageService = new LocalStorageAdapter();
+export const storageService = new HybridStorageService();

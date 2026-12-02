@@ -265,6 +265,9 @@ export function TeacherModeModal({
                         <div className="min-w-0">
                           <div className="font-extrabold text-sm text-[#0C1530] flex items-center gap-1.5">
                             <span className="truncate">{p.username}</span>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">
+                              {p.classroom || 'Geral'}
+                            </span>
                             {p.isDemo && (
                               <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-bold">
                                 DEMO

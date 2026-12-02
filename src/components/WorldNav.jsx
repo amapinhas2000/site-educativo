@@ -1,10 +1,10 @@
 import React from 'react';
-import { Trophy, Sparkles, Radio } from 'lucide-react';
+import { Trophy, Sparkles, Radio, Zap } from 'lucide-react';
 import { WORLDS } from '../data';
 import { PowerStar } from './N64Art';
 import { soundEngine } from '../utils/soundEngine';
 
-export function WorldNav({ activeTab, onSelectTab, playerProgress }) {
+export function WorldNav({ activeTab, onSelectTab, onStartLightning, playerProgress }) {
   const getWorldStars = (worldId) => {
     const map = playerProgress?.[worldId] || {};
     return Object.values(map).reduce((sum, s) => sum + (s?.stars || 0), 0);
@@ -13,32 +13,50 @@ export function WorldNav({ activeTab, onSelectTab, playerProgress }) {
   return (
     <nav aria-label="Seleção de Mundos" className="max-w-6xl mx-auto px-3 sm:px-5 pt-1 pb-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5 px-1">
-        <div className="flex items-center gap-2 flex-1 min-w-[180px]">
+        <div className="flex items-center gap-2 flex-1 min-w-[160px]">
           <span className="font-arcade text-xs text-[#FFD700] text-n64-sm-shadow tracking-wider">
             🎮 SELEÇÃO DE MUNDOS
           </span>
           <div className="h-[2px] flex-1 bg-white/25 rounded-full" />
         </div>
 
-        {/* Botão de destaque Arena Ao Vivo 64 */}
-        <button
-          type="button"
-          onClick={() => {
-            soundEngine.playTab();
-            onSelectTab('arena');
-          }}
-          className={`btn-n64 px-3.5 py-1.5 text-xs font-arcade ${
-            activeTab === 'arena'
-              ? 'btn-n64-red ring-3 ring-[#FFD700]'
-              : 'btn-n64-purple ring-2 ring-[#FFD700]/80'
-          }`}
-        >
-          <Radio className="w-3.5 h-3.5 animate-pulse text-[#FFD700]" />
-          <span>ARENA AO VIVO 64</span>
-          <span className="px-1.5 py-0.5 rounded bg-[#FFD700] text-[#0C1530] text-[9px] font-black">
-            LIVE
-          </span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Desafio Relâmpago 2x XP */}
+          {onStartLightning && (
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playTab();
+                onStartLightning();
+              }}
+              className="btn-n64 btn-n64-yellow px-3 py-1.5 text-xs font-arcade"
+              title="5 perguntas misturadas de todos os mundos valendo 2x XP!"
+            >
+              <Zap className="w-3.5 h-3.5 fill-[#E60012] text-[#E60012]" />
+              <span>DESAFIO 2x XP</span>
+            </button>
+          )}
+
+          {/* Botão de destaque Arena Ao Vivo 64 */}
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playTab();
+              onSelectTab('arena');
+            }}
+            className={`btn-n64 px-3.5 py-1.5 text-xs font-arcade ${
+              activeTab === 'arena'
+                ? 'btn-n64-red ring-3 ring-[#FFD700]'
+                : 'btn-n64-purple ring-2 ring-[#FFD700]/80'
+            }`}
+          >
+            <Radio className="w-3.5 h-3.5 animate-pulse text-[#FFD700]" />
+            <span>ARENA AO VIVO 64</span>
+            <span className="px-1.5 py-0.5 rounded bg-[#FFD700] text-[#0C1530] text-[9px] font-black">
+              LIVE
+            </span>
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
@@ -79,7 +97,7 @@ export function WorldNav({ activeTab, onSelectTab, playerProgress }) {
                   }`}
                 >
                   <PowerStar size={11} filled={stars > 0} />
-                  {stars}/12
+                  {stars}/15
                 </span>
               </div>
 

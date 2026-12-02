@@ -8,6 +8,7 @@ import { LiveStudentView } from './LiveStudentView';
  */
 export function LiveArenaContainer({
   currentPlayer,
+  initialPin = '',
   onSaveArenaXp,
   onExitArena,
 }) {
@@ -42,6 +43,7 @@ export function LiveArenaContainer({
   return (
     <LiveArenaEntry
       currentPlayer={currentPlayer}
+      initialPin={initialPin}
       onJoinedAsStudent={(session) => {
         setStudentSession(session);
         setRole('student');

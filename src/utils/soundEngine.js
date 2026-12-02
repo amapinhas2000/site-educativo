@@ -8,6 +8,8 @@ class RetroSoundEngine {
   constructor() {
     this.ctx = null;
     this.muted = this._loadMuteState();
+    this.musicInterval = null;
+    this.musicStep = 0;
   }
 
   _loadMuteState() {
@@ -24,6 +26,9 @@ class RetroSoundEngine {
 
   toggleMute() {
     this.muted = !this.muted;
+    if (this.muted) {
+      this.stopArenaMusic();
+    }
     try {
       localStorage.setItem(MUTE_STORAGE_KEY, String(this.muted));
     } catch {
@@ -156,6 +161,39 @@ class RetroSoundEngine {
   /** Tick do cronômetro (nos últimos 4 segundos na Arena do Cálculo) */
   playTick() {
     this._playTone(880, 0.04, { type: 'square', volume: 0.06 });
+  }
+
+  /** Trilha sonora retrô chiptune opcional para a Arena Ao Vivo 64 */
+  isArenaMusicPlaying() {
+    return Boolean(this.musicInterval);
+  }
+
+  startArenaMusic() {
+    if (this.muted || this.musicInterval) return;
+    // Melodia alegre estilo lobby arcade 64-bit
+    const bassLine = [130.81, 164.81, 196.0, 164.81, 146.83, 174.61, 220.0, 196.0];
+    const leadLine = [523.25, 0, 659.25, 587.33, 523.25, 659.25, 783.99, 659.25];
+    this.musicStep = 0;
+
+    this.musicInterval = setInterval(() => {
+      if (this.muted) {
+        this.stopArenaMusic();
+        return;
+      }
+      const idx = this.musicStep % bassLine.length;
+      this._playTone(bassLine[idx], 0.19, { type: 'triangle', volume: 0.055 });
+      if (leadLine[idx] > 0) {
+        this._playTone(leadLine[idx], 0.14, { type: 'square', volume: 0.025 });
+      }
+      this.musicStep += 1;
+    }, 260);
+  }
+
+  stopArenaMusic() {
+    if (this.musicInterval) {
+      clearInterval(this.musicInterval);
+      this.musicInterval = null;
+    }
   }
 }
 

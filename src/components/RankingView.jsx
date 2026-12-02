@@ -1,16 +1,34 @@
-import React from 'react';
-import { Crown, Trophy, Medal, Zap, CheckCircle2 } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { Crown, Trophy, Medal, Zap, CheckCircle2, Award, Filter, Tv } from 'lucide-react';
 import { PowerStar, RetroAvatar } from './N64Art';
+import { getPlayerAchievements } from '../utils/achievements';
+import { soundEngine } from '../utils/soundEngine';
 
-export function RankingView({ ranking = [], currentPlayerId }) {
-  const top1 = ranking[0] || null;
-  const top2 = ranking[1] || null;
-  const top3 = ranking[2] || null;
+export function RankingView({ ranking = [], currentPlayerId, onOpenRankingTV }) {
+  const [selectedClass, setSelectedClass] = useState('TODAS');
 
-  const myIndex = ranking.findIndex((p) => p.id === currentPlayerId);
+  const classrooms = useMemo(() => {
+    const set = new Set();
+    ranking.forEach((p) => set.add(p.classroom || 'Geral'));
+    return ['TODAS', ...Array.from(set).sort((a, b) => a.localeCompare(b, 'pt-BR'))];
+  }, [ranking]);
+
+  const filteredRanking = useMemo(() => {
+    if (selectedClass === 'TODAS') return ranking;
+    return ranking.filter((p) => (p.classroom || 'Geral') === selectedClass);
+  }, [ranking, selectedClass]);
+
+  const currentPlayerObj = ranking.find((p) => p.id === currentPlayerId) || null;
+  const achievements = currentPlayerObj ? getPlayerAchievements(currentPlayerObj) : null;
+
+  const top1 = filteredRanking[0] || null;
+  const top2 = filteredRanking[1] || null;
+  const top3 = filteredRanking[2] || null;
+
+  const myIndex = filteredRanking.findIndex((p) => p.id === currentPlayerId);
   const myRank = myIndex >= 0 ? myIndex + 1 : null;
-  const playerAbove = myIndex > 0 ? ranking[myIndex - 1] : null;
-  const xpGap = playerAbove && myIndex >= 0 ? Math.max(1, playerAbove.xp - ranking[myIndex].xp) : 0;
+  const playerAbove = myIndex > 0 ? filteredRanking[myIndex - 1] : null;
+  const xpGap = playerAbove && myIndex >= 0 ? Math.max(1, playerAbove.xp - filteredRanking[myIndex].xp) : 0;
 
   const renderPodiumSlot = (player, place) => {
     const styles = {
@@ -107,9 +125,25 @@ export function RankingView({ ranking = [], currentPlayerId }) {
       <div className="card-n64-dark text-white p-5 sm:p-8 mb-7 overflow-hidden">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFD700] border-2 border-[#0C1530] text-[#0C1530] text-xs font-black mb-2">
-              <Trophy className="w-4 h-4" />
-              <span>PLACAR GERAL DA TURMA</span>
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFD700] border-2 border-[#0C1530] text-[#0C1530] text-xs font-black">
+                <Trophy className="w-4 h-4" />
+                <span>PLACAR GERAL DA TURMA</span>
+              </div>
+              {onOpenRankingTV && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playTab();
+                    onOpenRankingTV();
+                  }}
+                  className="btn-n64 btn-n64-blue px-3 py-1 text-xs font-arcade"
+                  title="Projetar o Ranking em tela cheia na TV/Projetor da sala"
+                >
+                  <Tv className="w-3.5 h-3.5" />
+                  <span>MODO TELÃO TV</span>
+                </button>
+              )}
             </div>
             <h2 className="font-arcade text-2xl sm:text-4xl text-[#FFD700] text-n64-shadow">
               RANKING SABER64
@@ -123,7 +157,7 @@ export function RankingView({ ranking = [], currentPlayerId }) {
               </div>
               <div className="font-arcade text-xl text-white">
                 {myRank}º LUGAR{' '}
-                <span className="text-sm text-[#FFD700]">de {ranking.length}</span>
+                <span className="text-sm text-[#FFD700]">de {filteredRanking.length}</span>
               </div>
               <div className="text-xs font-bold text-white/85 mt-0.5">
                 {myRank === 1
@@ -134,6 +168,33 @@ export function RankingView({ ranking = [], currentPlayerId }) {
           )}
         </div>
 
+        {/* Filtro por Turma */}
+        {classrooms.length > 2 && (
+          <div className="flex flex-wrap items-center gap-2 mb-5">
+            <span className="inline-flex items-center gap-1 text-xs font-black text-[#38BDF8] mr-1">
+              <Filter className="w-3.5 h-3.5" />
+              TURMA:
+            </span>
+            {classrooms.map((cls) => (
+              <button
+                key={cls}
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  setSelectedClass(cls);
+                }}
+                className={`px-3 py-1 rounded-xl border-2 border-[#0C1530] text-xs font-black cursor-pointer transition-all ${
+                  selectedClass === cls
+                    ? 'bg-[#FFD700] text-[#0C1530] shadow-[0_3px_0_#0C1530]'
+                    : 'bg-[#1A2F6E] text-white hover:bg-[#2563EB]'
+                }`}
+              >
+                {cls === 'TODAS' ? 'Todas as Turmas' : cls}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Pódio visual 1º, 2º e 3º */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 items-end max-w-3xl mx-auto pt-4 border-b-[4px] border-[#FFD700]">
           {renderPodiumSlot(top2, 2)}
@@ -142,21 +203,60 @@ export function RankingView({ ranking = [], currentPlayerId }) {
         </div>
       </div>
 
+      {/* Minhas Conquistas 64-bit */}
+      {achievements && (
+        <div className="card-n64 p-4 sm:p-5 mb-6">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <h3 className="font-arcade text-base sm:text-lg text-[#0038A8] flex items-center gap-2">
+              <Award className="w-5 h-5 text-[#D97706]" />
+              <span>SUAS CONQUISTAS 64-BIT</span>
+            </h3>
+            <span className="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] border-2 border-[#0C1530] text-xs font-black text-[#0C1530]">
+              {achievements.unlockedCount}/{achievements.totalCount} desbloqueadas
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            {achievements.list.map((ach) => (
+              <div
+                key={ach.id}
+                className={`p-2.5 rounded-2xl border-[2.5px] text-center transition-all ${
+                  ach.unlocked
+                    ? 'bg-gradient-to-b from-[#FFFBEB] to-[#FEF3C7] border-[#0C1530] shadow-[0_3px_0_#0C1530]'
+                    : 'bg-slate-100 border-slate-300 opacity-50 grayscale'
+                }`}
+              >
+                <div className="text-2xl mb-1">{ach.icon}</div>
+                <div className="font-arcade text-[11px] text-[#0C1530] leading-tight">
+                  {ach.title}
+                </div>
+                <div className="text-[10px] font-bold text-slate-600 mt-0.5 leading-snug">
+                  {ach.desc}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Tabela completa de jogadores */}
       <div className="card-n64 p-4 sm:p-6">
         <div className="flex items-center justify-between gap-2 mb-4">
           <h3 className="font-arcade text-lg sm:text-xl text-[#0038A8] flex items-center gap-2">
             <Medal className="w-6 h-6 text-[#D97706]" />
-            <span>TODOS OS JOGADORES ({ranking.length})</span>
+            <span>
+              {selectedClass === 'TODAS'
+                ? `TODOS OS JOGADORES (${filteredRanking.length})`
+                : `TURMA ${selectedClass} (${filteredRanking.length})`}
+            </span>
           </h3>
           <span className="text-xs font-extrabold text-slate-500">
             Ordenado por XP Total
           </span>
         </div>
 
-        {ranking.length === 0 ? (
+        {filteredRanking.length === 0 ? (
           <div className="text-center py-10 text-slate-500 font-bold">
-            Nenhum jogador cadastrado ainda.
+            Nenhum jogador cadastrado nesta turma ainda.
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -172,7 +272,7 @@ export function RankingView({ ranking = [], currentPlayerId }) {
                 </tr>
               </thead>
               <tbody>
-                {ranking.map((player, index) => {
+                {filteredRanking.map((player, index) => {
                   const pos = index + 1;
                   const isMe = player.id === currentPlayerId;
                   const isTop1 = pos === 1;
@@ -211,6 +311,9 @@ export function RankingView({ ranking = [], currentPlayerId }) {
                             <div className="font-extrabold text-[#0C1530] flex items-center gap-1.5 flex-wrap">
                               <span>{player.username}</span>
                               {isTop1 && <span title="Líder do Placar">👑</span>}
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                                {player.classroom || 'Geral'}
+                              </span>
                               {isMe && (
                                 <span className="px-2 py-0.5 rounded-full bg-[#E60012] text-white text-[10px] font-black">
                                   VOCÊ
@@ -250,7 +353,7 @@ export function RankingView({ ranking = [], currentPlayerId }) {
                       <td className="px-3 py-3 border-y-2 border-[#0C1530]/20 text-center">
                         <span className="inline-flex items-center gap-1 text-sm font-extrabold text-[#00A859]">
                           <CheckCircle2 className="w-4 h-4" />
-                          {player.completedStages}/20
+                          {player.completedStages}/25
                         </span>
                       </td>
 

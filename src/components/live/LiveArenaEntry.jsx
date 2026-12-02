@@ -8,11 +8,12 @@ import { TEACHER_PIN } from './arenaConstants';
 
 export function LiveArenaEntry({
   currentPlayer,
+  initialPin = '',
   onJoinedAsStudent,
   onEnterHostSetup,
   onBack,
 }) {
-  const [pinInput, setPinInput] = useState('');
+  const [pinInput, setPinInput] = useState(initialPin);
   const [guestName, setGuestName] = useState('');
   const [guestAvatar, setGuestAvatar] = useState('robo');
   const [studentError, setStudentError] = useState('');
@@ -27,7 +28,7 @@ export function LiveArenaEntry({
     setTimeout(() => setShaking(''), 450);
   };
 
-  const handleJoinRoom = (e) => {
+  const handleJoinRoom = async (e) => {
     e.preventDefault();
     const cleanPin = pinInput.replace(/\D/g, '');
     if (cleanPin.length !== 6) {
@@ -45,7 +46,7 @@ export function LiveArenaEntry({
       return;
     }
 
-    const res = liveArenaService.joinRoom(cleanPin, {
+    const res = await liveArenaService.joinRoom(cleanPin, {
       username,
       avatarId,
       linkedPlayerId: currentPlayer?.id || null,
@@ -205,9 +206,16 @@ export function LiveArenaEntry({
 
             {/* Input PIN 6 dígitos */}
             <div className="mb-5">
-              <label className="block font-arcade text-xs text-[#0038A8] mb-1.5">
-                PIN DA SALA (6 DÍGITOS):
-              </label>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label className="block font-arcade text-xs text-[#0038A8]">
+                  PIN DA SALA (6 DÍGITOS):
+                </label>
+                {initialPin && pinInput === initialPin && (
+                  <span className="px-2 py-0.5 rounded-full bg-[#DCFCE7] border border-[#00A859] text-[#14532D] text-[10px] font-black">
+                    📱 Via QR Code!
+                  </span>
+                )}
+              </div>
               <input
                 type="text"
                 inputMode="numeric"

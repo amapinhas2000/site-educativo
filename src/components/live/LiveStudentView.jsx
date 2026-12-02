@@ -146,16 +146,16 @@ export function LiveStudentView({
     );
   }
 
-  const handleAnswer = (optionIndex) => {
+  const handleAnswer = async (optionIndex) => {
     if (myAnswer || room.status !== 'question') return;
     soundEngine.playClick();
-    const updated = liveArenaService.submitAnswer(pin, participantId, optionIndex);
+    const updated = await liveArenaService.submitAnswer(pin, participantId, optionIndex);
     if (updated) setRoom(updated);
   };
 
-  const handleLeave = () => {
+  const handleLeave = async () => {
     soundEngine.playClick();
-    liveArenaService.removeParticipant(pin, participantId);
+    await liveArenaService.removeParticipant(pin, participantId);
     onLeave();
   };
 

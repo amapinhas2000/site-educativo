@@ -1,6 +1,6 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { storageService } from './services/storageService';
-import { getWorldById } from './data';
+import { getWorldById, LIGHTNING_WORLD_META } from './data';
 import { soundEngine } from './utils/soundEngine';
 import { AuthScreen } from './components/AuthScreen';
 import { TopHUD } from './components/TopHUD';
@@ -8,16 +8,28 @@ import { WorldNav } from './components/WorldNav';
 import { WorldMapView } from './components/WorldMapView';
 import { StageGameEngine } from './components/StageGameEngine';
 import { RankingView } from './components/RankingView';
+import { LiveRankingTV } from './components/LiveRankingTV';
 import { TeacherModeModal } from './components/TeacherModeModal';
 import { LiveArenaContainer } from './components/live/LiveArenaContainer';
 
+function getInitialArenaPinFromUrl() {
+  if (typeof window === 'undefined') return '';
+  const params = new URLSearchParams(window.location.search);
+  const raw = (params.get('arena') || '').replace(/\D/g, '');
+  return raw.length === 6 ? raw : '';
+}
+
 export default function App() {
+  const [initialArenaPin] = useState(() => getInitialArenaPinFromUrl());
   const [players, setPlayers] = useState(() => storageService.getAllPlayers());
   const [ranking, setRanking] = useState(() => storageService.getRanking());
   const [currentPlayer, setCurrentPlayer] = useState(() => storageService.getSessionPlayer());
-  const [activeTab, setActiveTab] = useState('informatica'); // Destaque principal: Mundo dos Bytes
+  const [activeTab, setActiveTab] = useState(() =>
+    getInitialArenaPinFromUrl() ? 'arena' : 'informatica'
+  ); // Destaque principal: Mundo dos Bytes (ou Arena se veio de QR Code)
   const [activeStage, setActiveStage] = useState(null); // { worldId, stageNumber } | null
-  const [guestArenaOpen, setGuestArenaOpen] = useState(false);
+  const [guestArenaOpen, setGuestArenaOpen] = useState(() => Boolean(getInitialArenaPinFromUrl()));
+  const [rankingTvOpen, setRankingTvOpen] = useState(false);
   const [muted, setMuted] = useState(() => soundEngine.isMuted());
   const [teacherOpen, setTeacherOpen] = useState(false);
 
@@ -27,13 +39,28 @@ export default function App() {
     setCurrentPlayer(storageService.getSessionPlayer());
   }, []);
 
+  // Sincronização inicial + Realtime do Ranking Geral com Supabase
+  useEffect(() => {
+    let active = true;
+    storageService.refreshFromCloud().then(() => {
+      if (active) syncFromStorage();
+    });
+    const unsub = storageService.subscribePlayers(() => {
+      if (active) syncFromStorage();
+    });
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [syncFromStorage]);
+
   const handleToggleMute = () => {
     const nextMuted = soundEngine.toggleMute();
     setMuted(nextMuted);
   };
 
-  const handleLogin = ({ username, pin }) => {
-    const res = storageService.loginPlayer({ username, pin });
+  const handleLogin = async ({ username, pin }) => {
+    const res = await storageService.loginPlayer({ username, pin });
     if (res.ok) {
       syncFromStorage();
       setActiveTab('informatica');
@@ -42,8 +69,8 @@ export default function App() {
     return res;
   };
 
-  const handleRegister = ({ username, pin, avatarId }) => {
-    const res = storageService.registerPlayer({ username, pin, avatarId });
+  const handleRegister = async ({ username, pin, avatarId, classroom }) => {
+    const res = await storageService.registerPlayer({ username, pin, avatarId, classroom });
     if (res.ok) {
       syncFromStorage();
       setActiveTab('informatica');
@@ -60,6 +87,11 @@ export default function App() {
 
   const handleCompleteStage = (result) => {
     if (!currentPlayer) return null;
+    if (result.worldId === 'relampago') {
+      const outcome = storageService.addBonusXp(currentPlayer.id, result.xpEarned);
+      syncFromStorage();
+      return outcome;
+    }
     const outcome = storageService.saveStageResult(currentPlayer.id, result);
     syncFromStorage();
     return outcome;
@@ -79,8 +111,8 @@ export default function App() {
     syncFromStorage();
   };
 
-  const handleDeletePlayer = (playerId) => {
-    storageService.deletePlayer(playerId);
+  const handleDeletePlayer = async (playerId) => {
+    await storageService.deletePlayer(playerId);
     if (currentPlayer?.id === playerId) {
       setActiveStage(null);
     }
@@ -92,13 +124,13 @@ export default function App() {
     syncFromStorage();
   };
 
-  const handleRemoveDemoPlayers = () => {
-    storageService.removeDemoPlayers();
+  const handleRemoveDemoPlayers = async () => {
+    await storageService.removeDemoPlayers();
     syncFromStorage();
   };
 
-  const handleResetAllData = ({ withDemo }) => {
-    storageService.resetAllData({ withDemo });
+  const handleResetAllData = async ({ withDemo }) => {
+    await storageService.resetAllData({ withDemo });
     setActiveStage(null);
     syncFromStorage();
   };
@@ -128,6 +160,7 @@ export default function App() {
           <div className="min-h-screen py-4">
             <LiveArenaContainer
               currentPlayer={null}
+              initialPin={initialArenaPin}
               onSaveArenaXp={handleSaveArenaXp}
               onExitArena={() => setGuestArenaOpen(false)}
             />
@@ -166,6 +199,7 @@ export default function App() {
                 setActiveTab(tab);
                 setActiveStage(null);
               }}
+              onStartLightning={() => setActiveStage({ worldId: 'relampago', stageNumber: 1 })}
               playerProgress={currentPlayer.progress}
             />
           )}
@@ -175,33 +209,58 @@ export default function App() {
             {activeStage ? (
               <StageGameEngine
                 key={`${activeStage.worldId}-${activeStage.stageNumber}`}
-                world={getWorldById(activeStage.worldId)}
+                world={
+                  activeStage.worldId === 'relampago'
+                    ? LIGHTNING_WORLD_META
+                    : getWorldById(activeStage.worldId)
+                }
                 stageNumber={activeStage.stageNumber}
+                ranking={ranking}
+                currentPlayerId={currentPlayer.id}
                 onCompleteStage={handleCompleteStage}
                 onExitToMap={() => setActiveStage(null)}
                 onNextStage={(nextNum) =>
                   setActiveStage({ worldId: activeStage.worldId, stageNumber: nextNum })
                 }
+                onOpenRanking={() => {
+                  setActiveStage(null);
+                  setActiveTab('ranking');
+                }}
               />
             ) : activeTab === 'arena' ? (
               <LiveArenaContainer
                 currentPlayer={currentPlayer}
+                initialPin={initialArenaPin}
                 onSaveArenaXp={handleSaveArenaXp}
                 onExitArena={() => setActiveTab('informatica')}
               />
             ) : activeTab === 'ranking' ? (
-              <RankingView ranking={ranking} currentPlayerId={currentPlayer.id} />
+              <RankingView
+                ranking={ranking}
+                currentPlayerId={currentPlayer.id}
+                onOpenRankingTV={() => setRankingTvOpen(true)}
+              />
             ) : (
               <WorldMapView
+                key={selectedWorld.id}
                 world={selectedWorld}
                 worldProgress={currentPlayer.progress?.[selectedWorld.id] || {}}
+                ranking={ranking}
+                currentPlayer={currentPlayer}
+                currentPlayerId={currentPlayer.id}
                 onStartStage={(worldId, stageNumber) =>
                   setActiveStage({ worldId, stageNumber })
                 }
+                onOpenRanking={() => setActiveTab('ranking')}
               />
             )}
           </main>
         </div>
+      )}
+
+      {/* Telão do Ranking Ao Vivo (Projetor da Sala) */}
+      {rankingTvOpen && (
+        <LiveRankingTV ranking={ranking} onClose={() => setRankingTvOpen(false)} />
       )}
 
       {/* Modal Modo Professor */}

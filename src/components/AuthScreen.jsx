@@ -18,6 +18,7 @@ export function AuthScreen({
   const [selectedUsername, setSelectedUsername] = useState(players[0]?.username || '');
   const [username, setUsername] = useState('');
   const [pin, setPin] = useState('');
+  const [classroom, setClassroom] = useState('Geral');
   const [avatarId, setAvatarId] = useState('robo');
   const [error, setError] = useState('');
   const [shaking, setShaking] = useState(false);
@@ -35,7 +36,7 @@ export function AuthScreen({
     setError('');
   };
 
-  const handleSubmitLogin = (e) => {
+  const handleSubmitLogin = async (e) => {
     e.preventDefault();
     const targetName = selectedUsername.trim();
     if (!targetName) {
@@ -46,7 +47,7 @@ export function AuthScreen({
       triggerError('Digite seu PIN de 4 dígitos!');
       return;
     }
-    const res = onLogin({ username: targetName, pin });
+    const res = await onLogin({ username: targetName, pin });
     if (!res.ok) {
       triggerError(res.error);
     } else {
@@ -54,7 +55,7 @@ export function AuthScreen({
     }
   };
 
-  const handleSubmitRegister = (e) => {
+  const handleSubmitRegister = async (e) => {
     e.preventDefault();
     if (username.trim().length < 2) {
       triggerError('Digite um Nome de Usuário com pelo menos 2 letras!');
@@ -64,7 +65,7 @@ export function AuthScreen({
       triggerError('Crie um PIN numérico de 4 dígitos para proteger sua conta!');
       return;
     }
-    const res = onRegister({ username: username.trim(), pin, avatarId });
+    const res = await onRegister({ username: username.trim(), pin, avatarId, classroom });
     if (!res.ok) {
       triggerError(res.error);
     } else {
@@ -282,7 +283,7 @@ export function AuthScreen({
             </form>
           ) : (
             <form onSubmit={handleSubmitRegister} className="space-y-5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block font-bold text-sm text-[#0C1530] mb-1.5">
                     Escolha seu Nome de Jogador
@@ -301,9 +302,32 @@ export function AuthScreen({
                 </div>
 
                 <div>
+                  <label className="block font-bold text-sm text-[#0C1530] mb-1.5">
+                    Sua Turma
+                  </label>
+                  <select
+                    value={classroom}
+                    onChange={(e) => setClassroom(e.target.value)}
+                    className="w-full px-3.5 py-3 rounded-xl border-[3px] border-[#0C1530] bg-white font-bold text-base focus:outline-none focus:ring-4 focus:ring-[#FFD700]"
+                  >
+                    <option value="Geral">Geral</option>
+                    <option value="5º Ano">5º Ano</option>
+                    <option value="6º A">6º A</option>
+                    <option value="6º B">6º B</option>
+                    <option value="7º A">7º A</option>
+                    <option value="7º B">7º B</option>
+                    <option value="8º A">8º A</option>
+                    <option value="8º B">8º B</option>
+                    <option value="9º A">9º A</option>
+                    <option value="9º B">9º B</option>
+                    <option value="Ensino Médio">Ensino Médio</option>
+                  </select>
+                </div>
+
+                <div>
                   <label className="block font-bold text-sm text-[#0C1530] mb-1.5 flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4 text-[#00A859]" />
-                    <span>Crie seu PIN Secreto (4 números)</span>
+                    <span>PIN Secreto (4 números)</span>
                   </label>
                   <input
                     type="password"

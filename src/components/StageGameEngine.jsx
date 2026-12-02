@@ -10,11 +10,13 @@ import {
   Sparkles,
   Zap,
   Trophy,
+  Volume2,
 } from 'lucide-react';
 import { getStageQuestions, HABITATS_META } from '../data';
 import { QuestionVisual } from './QuestionVisual';
 import { ConfettiBurst, GoldCoin, PowerStar } from './N64Art';
 import { soundEngine } from '../utils/soundEngine';
+import { speakTextPTBR, isSpeechSupported, stopSpeaking } from '../utils/speechHelper';
 import {
   evaluateStagePerformance,
   getComboMultiplier,
@@ -46,9 +48,12 @@ function HabitatThumb({ src, alt, fallbackEmoji }) {
 export function StageGameEngine({
   world,
   stageNumber,
+  ranking = [],
+  currentPlayerId = null,
   onCompleteStage,
   onExitToMap,
   onNextStage,
+  onOpenRanking,
 }) {
   const stageMeta = world.stages.find((s) => s.number === stageNumber) || world.stages[0];
   const [runSeed, setRunSeed] = useState(0);
@@ -157,6 +162,7 @@ export function StageGameEngine({
   };
 
   const handleNextQuestion = () => {
+    stopSpeaking();
     soundEngine.playClick();
     if (currentIndex + 1 < questions.length) {
       const nextQ = questions[currentIndex + 1];
@@ -225,7 +231,15 @@ export function StageGameEngine({
 
   // ======= TELA DE VITÓRIA / DERROTA =======
   if (finishedResult) {
-    const canGoNext = finishedResult.passed && stageNumber < 4;
+    const maxStageNum = world.stages?.length || 5;
+    const canGoNext = finishedResult.passed && world.id !== 'relampago' && stageNumber < maxStageNum;
+    const myRankIdx = ranking.findIndex((p) => p.id === currentPlayerId);
+    const myRank = myRankIdx >= 0 ? myRankIdx + 1 : null;
+    const playerAbove = myRankIdx > 0 ? ranking[myRankIdx - 1] : null;
+    const xpGap =
+      playerAbove && myRankIdx >= 0
+        ? Math.max(1, playerAbove.xp - ranking[myRankIdx].xp)
+        : 0;
 
     return (
       <section className="max-w-3xl mx-auto px-3 sm:px-5 pb-12 pt-2">
@@ -314,6 +328,42 @@ export function StageGameEngine({
               <div className="text-xs font-black text-slate-600">Adicionado!</div>
             </div>
           </div>
+
+          {/* Mini-Placar Competitivo ao Vivo */}
+          {myRank && (
+            <div className="my-4 p-3.5 rounded-2xl bg-[#0C1530] text-white border-[3px] border-[#FFD700] flex flex-col sm:flex-row items-center justify-between gap-3 text-left">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-[#FFD700] text-[#0C1530] font-arcade text-lg flex items-center justify-center border-2 border-white shrink-0">
+                  {myRank}º
+                </div>
+                <div>
+                  <div className="font-arcade text-xs sm:text-sm text-[#FFD700]">
+                    {myRank === 1
+                      ? '👑 VOCÊ É O LÍDER DO PLACAR!'
+                      : `POSIÇÃO ATUAL: ${myRank}º DE ${ranking.length}`}
+                  </div>
+                  <div className="text-xs font-bold text-white/90 mt-0.5">
+                    {myRank === 1
+                      ? 'Continue jogando para defender sua coroa na turma!'
+                      : `Faltam apenas ${xpGap} XP para ultrapassar ${playerAbove.username}!`}
+                  </div>
+                </div>
+              </div>
+              {onOpenRanking && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playTab();
+                    onOpenRanking();
+                  }}
+                  className="btn-n64 btn-n64-yellow px-3.5 py-2 text-xs font-arcade shrink-0"
+                >
+                  <Trophy className="w-4 h-4" />
+                  <span>VER PLACAR</span>
+                </button>
+              )}
+            </div>
+          )}
 
           {/* Botões finais */}
           <div className="flex flex-wrap items-center justify-center gap-3 mt-6">
@@ -469,10 +519,23 @@ export function StageGameEngine({
           <QuestionVisual visual={currentQuestion.visual} />
         </div>
 
-        {/* Enunciado */}
-        <h3 className="text-lg sm:text-2xl font-extrabold text-[#0C1530] leading-snug mb-5 text-center sm:text-left">
-          {currentQuestion.prompt}
-        </h3>
+        {/* Enunciado + Botão de Leitura em Voz Alta */}
+        <div className="flex items-start justify-between gap-3 mb-5">
+          <h3 className="text-lg sm:text-2xl font-extrabold text-[#0C1530] leading-snug text-center sm:text-left flex-1">
+            {currentQuestion.prompt}
+          </h3>
+          {isSpeechSupported() && (
+            <button
+              type="button"
+              onClick={() => speakTextPTBR(currentQuestion.prompt)}
+              className="btn-n64 btn-n64-yellow !p-2.5 shrink-0"
+              title="Ouvir pergunta em voz alta"
+              aria-label="Ouvir pergunta em voz alta"
+            >
+              <Volume2 className="w-4 h-4" />
+            </button>
+          )}
+        </div>
 
         {/* Alternativas */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">

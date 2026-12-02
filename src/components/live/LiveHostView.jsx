@@ -20,13 +20,21 @@ import {
   X,
   BarChart3,
   Edit3,
+  Music,
+  Volume2,
+  Save,
+  FolderOpen,
+  AlertTriangle,
 } from 'lucide-react';
+import QRCode from 'qrcode';
 import { WORLDS } from '../../data';
 import {
   liveArenaService,
   getSortedParticipants,
 } from '../../services/liveArenaService';
+import { customQuizService } from '../../services/customQuizService';
 import { soundEngine } from '../../utils/soundEngine';
+import { speakTextPTBR, isSpeechSupported, stopSpeaking } from '../../utils/speechHelper';
 import { ConfettiBurst, PowerStar, RetroAvatar } from '../N64Art';
 import { QuestionVisual } from '../QuestionVisual';
 import { ARENA_OPTIONS_STYLE } from './arenaConstants';
@@ -59,8 +67,15 @@ export function LiveHostView({ onExit }) {
   const [draftTime, setDraftTime] = useState(20);
   const [setupError, setSetupError] = useState('');
 
+  // Estado de quizzes salvos no Supabase
+  const [savedQuizzes, setSavedQuizzes] = useState([]);
+  const [quizTitle, setQuizTitle] = useState('');
+  const [quizSavedMsg, setQuizSavedMsg] = useState('');
+
   // Estado da sala ativa
   const [room, setRoom] = useState(null);
+  const [qrDataUrl, setQrDataUrl] = useState('');
+  const [musicOn, setMusicOn] = useState(() => soundEngine.isArenaMusicPlaying());
   const [copiedPin, setCopiedPin] = useState(false);
   const [countdownNum, setCountdownNum] = useState(3);
   const [timeLeft, setTimeLeft] = useState(20);
@@ -72,6 +87,36 @@ export function LiveHostView({ onExit }) {
     botTimersRef.current = [];
   };
 
+  // Carrega quizzes personalizados salvos na nuvem
+  useEffect(() => {
+    let active = true;
+    customQuizService.listQuizzes().then((list) => {
+      if (active) setSavedQuizzes(list);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Gera QR Code automaticamente quando a sala é criada
+  useEffect(() => {
+    if (!room?.pin) return undefined;
+    let active = true;
+    const joinUrl = `${window.location.origin}/?arena=${room.pin}`;
+    QRCode.toDataURL(joinUrl, {
+      width: 184,
+      margin: 1,
+      color: { dark: '#0C1530', light: '#FFFFFF' },
+    })
+      .then((url) => {
+        if (active) setQrDataUrl(url);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [room?.pin]);
+
   // Inscrição em tempo real na sala criada
   useEffect(() => {
     if (!room?.pin) return undefined;
@@ -82,7 +127,14 @@ export function LiveHostView({ onExit }) {
   }, [room?.pin]);
 
   // Limpeza ao desmontar
-  useEffect(() => () => clearBotTimers(), []);
+  useEffect(
+    () => () => {
+      clearBotTimers();
+      soundEngine.stopArenaMusic();
+      stopSpeaking();
+    },
+    []
+  );
 
   // Controle da contagem regressiva 3, 2, 1
   useEffect(() => {
@@ -96,9 +148,9 @@ export function LiveHostView({ onExit }) {
       setCountdownNum(1);
       soundEngine.playTick();
     }, 1700);
-    const t3 = setTimeout(() => {
+    const t3 = setTimeout(async () => {
       soundEngine.playTab();
-      const opened = liveArenaService.openQuestion(pin);
+      const opened = await liveArenaService.openQuestion(pin);
       if (opened) {
         const q = opened.questions[opened.currentQuestionIndex];
         setTimeLeft(q?.timeLimit || opened.config.timePerQuestion || 20);
@@ -129,8 +181,8 @@ export function LiveHostView({ onExit }) {
     clearBotTimers();
     bots.forEach((bot) => {
       const delayMs = Math.round(1400 + Math.random() * Math.max(2500, limitSec * 650));
-      const timer = setTimeout(() => {
-        const latest = liveArenaService.getRoom(pin);
+      const timer = setTimeout(async () => {
+        const latest = await liveArenaService.getRoom(pin);
         if (!latest || latest.status !== 'question' || latest.currentQuestionIndex !== qIdx) return;
         const willBeRight = Math.random() < 0.72;
         let pick = currentQ.correctIndex;
@@ -138,7 +190,7 @@ export function LiveHostView({ onExit }) {
           const wrongs = [0, 1, 2, 3].filter((i) => i !== currentQ.correctIndex);
           pick = wrongs[Math.floor(Math.random() * wrongs.length)];
         }
-        const after = liveArenaService.submitAnswer(pin, bot.id, pick);
+        const after = await liveArenaService.submitAnswer(pin, bot.id, pick);
         if (after) setRoom(after);
       }, delayMs);
       botTimersRef.current.push(timer);
@@ -158,8 +210,9 @@ export function LiveHostView({ onExit }) {
         if (prev <= 1) {
           clearInterval(interval);
           soundEngine.playWrong();
-          const finished = liveArenaService.finishQuestion(pin);
-          if (finished) setRoom(finished);
+          liveArenaService.finishQuestion(pin).then((finished) => {
+            if (finished) setRoom(finished);
+          });
           return 0;
         }
         if (prev <= 6) {
@@ -178,9 +231,9 @@ export function LiveHostView({ onExit }) {
     const totalPlayers = Object.keys(room.players || {}).length;
     const answeredCount = Object.keys(room.answers?.[room.currentQuestionIndex] || {}).length;
     if (totalPlayers > 0 && answeredCount >= totalPlayers) {
-      const t = setTimeout(() => {
+      const t = setTimeout(async () => {
         soundEngine.playCorrect(2);
-        const finished = liveArenaService.finishQuestion(room.pin);
+        const finished = await liveArenaService.finishQuestion(room.pin);
         if (finished) setRoom(finished);
       }, 650);
       return () => clearTimeout(t);
@@ -226,14 +279,14 @@ export function LiveHostView({ onExit }) {
     soundEngine.playCorrect(1);
   };
 
-  const handleCreateRoom = () => {
+  const handleCreateRoom = async () => {
     if (source === 'personalizado' && customQuestions.length === 0) {
       setSetupError('Adicione pelo menos 1 pergunta ao seu quiz personalizado!');
       soundEngine.playWrong();
       return;
     }
     soundEngine.playVictory();
-    const created = liveArenaService.createRoom({
+    const created = await liveArenaService.createRoom({
       source,
       count: source === 'personalizado' ? customQuestions.length : questionCount,
       timePerQuestion,
@@ -242,22 +295,52 @@ export function LiveHostView({ onExit }) {
     setRoom(created);
   };
 
-  const handleStartMatch = () => {
+  const handleStartMatch = async () => {
     if (!room) return;
     setCountdownNum(3);
     soundEngine.playTick();
-    const updated = liveArenaService.startCountdown(room.pin);
+    const updated = await liveArenaService.startCountdown(room.pin);
     if (updated) setRoom(updated);
   };
 
-  const handleCloseRoom = () => {
+  const handleCloseRoom = async () => {
     soundEngine.playClick();
+    soundEngine.stopArenaMusic();
+    setMusicOn(false);
+    stopSpeaking();
     clearBotTimers();
     if (room?.pin) {
-      liveArenaService.closeRoom(room.pin);
+      await liveArenaService.closeRoom(room.pin);
     }
     setRoom(null);
     onExit();
+  };
+
+  const handleToggleMusic = () => {
+    if (soundEngine.isArenaMusicPlaying()) {
+      soundEngine.stopArenaMusic();
+      setMusicOn(false);
+    } else {
+      soundEngine.startArenaMusic();
+      setMusicOn(soundEngine.isArenaMusicPlaying());
+    }
+  };
+
+  const handleSaveCustomQuiz = async () => {
+    const res = await customQuizService.saveQuiz({
+      title: quizTitle,
+      questions: customQuestions,
+    });
+    if (!res.ok) {
+      setSetupError(res.error);
+      soundEngine.playWrong();
+      return;
+    }
+    soundEngine.playCorrect(2);
+    setQuizTitle('');
+    setSavedQuizzes((prev) => [res.quiz, ...prev]);
+    setQuizSavedMsg(`Quiz "${res.quiz.title}" salvo no Supabase!`);
+    setTimeout(() => setQuizSavedMsg(''), 3000);
   };
 
   // =========================================================================
@@ -389,11 +472,82 @@ export function LiveHostView({ onExit }) {
           ) : (
             /* Construtor de Quiz Personalizado */
             <div className="p-4 sm:p-5 rounded-2xl bg-[#F8FAFC] border-[3px] border-[#0C1530] space-y-4">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-arcade text-sm sm:text-base text-[#0038A8] flex items-center gap-2">
                   <Edit3 className="w-4 h-4" />
                   <span>CRIAR PERGUNTAS PERSONALIZADAS ({customQuestions.length})</span>
                 </h3>
+              </div>
+
+              {quizSavedMsg && (
+                <div className="p-2.5 rounded-xl bg-[#DCFCE7] border-2 border-[#00A859] text-[#14532D] text-xs font-extrabold">
+                  ✅ {quizSavedMsg}
+                </div>
+              )}
+
+              {/* Quizzes salvos anteriormente pelo professor */}
+              {savedQuizzes.length > 0 && (
+                <div className="p-3 rounded-xl bg-[#EFF6FF] border-2 border-[#0038A8]/40 space-y-2">
+                  <div className="text-xs font-black text-[#0038A8] flex items-center gap-1.5">
+                    <FolderOpen className="w-4 h-4" />
+                    <span>QUIZZES SALVOS NA NUVEM ({savedQuizzes.length})</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {savedQuizzes.map((sq) => (
+                      <div
+                        key={sq.id}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border-2 border-[#0C1530] text-xs font-extrabold"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundEngine.playClick();
+                            setCustomQuestions(sq.questions || []);
+                            setQuizSavedMsg(`Quiz "${sq.title}" carregado!`);
+                            setTimeout(() => setQuizSavedMsg(''), 2500);
+                          }}
+                          className="text-[#0038A8] hover:underline cursor-pointer"
+                        >
+                          📂 {sq.title} ({(sq.questions || []).length}q)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            soundEngine.playClick();
+                            await customQuizService.deleteQuiz(sq.id);
+                            setSavedQuizzes((prev) => prev.filter((item) => item.id !== sq.id));
+                          }}
+                          className="text-slate-400 hover:text-[#E60012] cursor-pointer"
+                          title="Excluir quiz salvo"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Salvar quiz atual na nuvem */}
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value={quizTitle}
+                  onChange={(e) => {
+                    setQuizTitle(e.target.value);
+                    setSetupError('');
+                  }}
+                  placeholder="Nome para salvar este quiz (ex: Revisão 6º Ano)"
+                  className="flex-1 min-w-[200px] px-3 py-2 rounded-xl border-2 border-[#0C1530] bg-white font-bold text-xs sm:text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={handleSaveCustomQuiz}
+                  className="btn-n64 btn-n64-green px-3.5 py-2 text-xs font-arcade"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>SALVAR QUIZ</span>
+                </button>
               </div>
 
               <form onSubmit={handleAddCustomQuestion} className="space-y-3">
@@ -543,42 +697,71 @@ export function LiveHostView({ onExit }) {
   if (room.status === 'lobby') {
     return (
       <section className="max-w-6xl mx-auto px-3 sm:px-5 pb-10">
-        {/* Marquee Gigante do PIN */}
+        {/* Marquee Gigante do PIN + QR Code */}
         <div className="card-n64-dark text-white p-6 sm:p-8 mb-6 text-center relative overflow-hidden">
-          <button
-            type="button"
-            onClick={handleCloseRoom}
-            className="btn-n64 btn-n64-red px-3 py-1.5 text-xs absolute top-4 right-4"
-          >
-            <X className="w-4 h-4" />
-            <span className="hidden sm:inline">Encerrar</span>
-          </button>
-
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFD700] border-2 border-[#0C1530] text-[#0C1530] text-xs font-black mb-3">
-            <span>🎮 ENTRE NA ARENA AO VIVO 64 COM O PIN:</span>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-4 my-2">
-            <div className="px-6 sm:px-10 py-4 rounded-3xl bg-[#0038A8] border-[4px] border-[#FFD700] shadow-[0_8px_0_#040919] font-pixel text-4xl sm:text-6xl text-[#FFD700] tracking-widest select-all">
-              {formattedPin}
-            </div>
+          <div className="flex items-center gap-2 absolute top-4 right-4">
             <button
               type="button"
-              onClick={() => {
-                navigator.clipboard?.writeText(room.pin).catch(() => {});
-                soundEngine.playClick();
-                setCopiedPin(true);
-                setTimeout(() => setCopiedPin(false), 2000);
-              }}
-              className="btn-n64 btn-n64-yellow px-4 py-3 font-arcade text-xs sm:text-sm"
+              onClick={handleToggleMusic}
+              className={`btn-n64 px-3 py-1.5 text-xs ${
+                musicOn ? 'btn-n64-green' : 'btn-n64-white'
+              }`}
+              title="Ligar/Desligar Música Retrô da Arena"
             >
-              {copiedPin ? <Check className="w-5 h-5" /> : <Copy className="w-5 h-5" />}
-              <span>{copiedPin ? 'PIN COPIADO!' : 'COPIAR PIN'}</span>
+              <Music className="w-4 h-4" />
+              <span className="hidden sm:inline">{musicOn ? 'Música ON' : 'Música'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleCloseRoom}
+              className="btn-n64 btn-n64-red px-3 py-1.5 text-xs"
+            >
+              <X className="w-4 h-4" />
+              <span className="hidden sm:inline">Encerrar</span>
             </button>
           </div>
 
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFD700] border-2 border-[#0C1530] text-[#0C1530] text-xs font-black mb-4">
+            <span>🎮 ENTRE NA ARENA AO VIVO 64 PELO PIN OU QR CODE:</span>
+          </div>
+
+          <div className="flex flex-col md:flex-row items-center justify-center gap-5 sm:gap-8 my-2">
+            {/* QR Code para alunos entrarem apontando a câmera */}
+            {qrDataUrl && (
+              <div className="flex flex-col items-center bg-white p-2.5 rounded-2xl border-[4px] border-[#FFD700] shadow-[0_6px_0_#040919]">
+                <img
+                  src={qrDataUrl}
+                  alt={`QR Code para entrar na sala ${room.pin}`}
+                  className="w-36 h-36 sm:w-40 sm:h-40 rounded-lg"
+                />
+                <span className="mt-1 text-[10px] font-black text-[#0C1530] uppercase">
+                  📱 Aponte a câmera!
+                </span>
+              </div>
+            )}
+
+            <div className="flex flex-col items-center gap-3">
+              <div className="px-6 sm:px-10 py-4 rounded-3xl bg-[#0038A8] border-[4px] border-[#FFD700] shadow-[0_8px_0_#040919] font-pixel text-4xl sm:text-6xl text-[#FFD700] tracking-widest select-all">
+                {formattedPin}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(room.pin).catch(() => {});
+                  soundEngine.playClick();
+                  setCopiedPin(true);
+                  setTimeout(() => setCopiedPin(false), 2000);
+                }}
+                className="btn-n64 btn-n64-yellow px-4 py-2.5 font-arcade text-xs sm:text-sm"
+              >
+                {copiedPin ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                <span>{copiedPin ? 'PIN COPIADO!' : 'COPIAR PIN'}</span>
+              </button>
+            </div>
+          </div>
+
           <p className="text-xs sm:text-sm font-bold text-white/85 mt-3">
-            💡 Para testar agora mesmo: abra outra aba neste navegador em <strong>localhost:5173</strong>, clique em <strong>Arena Ao Vivo</strong> e digite o PIN acima (ou adicione Bots de Teste abaixo)!
+            🌐 Os alunos podem entrar de qualquer celular ou computador acessando <strong>saber64.vercel.app</strong> → <strong>Arena Ao Vivo</strong> e digitando o PIN acima!
           </p>
         </div>
 
@@ -598,9 +781,9 @@ export function LiveHostView({ onExit }) {
             <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
-                onClick={() => {
+                onClick={async () => {
                   soundEngine.playCorrect(1);
-                  const updated = liveArenaService.addTestBots(room.pin, 4);
+                  const updated = await liveArenaService.addTestBots(room.pin, 4);
                   if (updated) setRoom(updated);
                 }}
                 className="btn-n64 btn-n64-purple px-4 py-2.5 text-xs sm:text-sm font-arcade"
@@ -651,9 +834,9 @@ export function LiveHostView({ onExit }) {
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={async () => {
                       soundEngine.playClick();
-                      const updated = liveArenaService.removeParticipant(room.pin, p.id);
+                      const updated = await liveArenaService.removeParticipant(room.pin, p.id);
                       if (updated) setRoom(updated);
                     }}
                     className="text-slate-400 hover:text-[#E60012] cursor-pointer p-1"
@@ -724,9 +907,9 @@ export function LiveHostView({ onExit }) {
             </div>
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 soundEngine.playClick();
-                const finished = liveArenaService.finishQuestion(room.pin);
+                const finished = await liveArenaService.finishQuestion(room.pin);
                 if (finished) setRoom(finished);
               }}
               className="btn-n64 btn-n64-red px-3.5 py-1.5 text-xs font-arcade"
@@ -762,13 +945,24 @@ export function LiveHostView({ onExit }) {
         </div>
 
         {/* Card da Pergunta */}
-        <div className="card-n64 p-5 sm:p-6 mb-4">
+        <div className="card-n64 p-5 sm:p-6 mb-4 relative">
+          {isSpeechSupported() && (
+            <button
+              type="button"
+              onClick={() => speakTextPTBR(currentQ.prompt)}
+              className="btn-n64 btn-n64-yellow !p-2 absolute top-3 right-3"
+              title="Ler pergunta em voz alta"
+              aria-label="Ler pergunta em voz alta"
+            >
+              <Volume2 className="w-4 h-4" />
+            </button>
+          )}
           {currentQ.visual && (
             <div className="mb-4 max-w-2xl mx-auto">
               <QuestionVisual visual={currentQ.visual} />
             </div>
           )}
-          <h2 className="font-extrabold text-xl sm:text-3xl text-[#0C1530] text-center leading-snug">
+          <h2 className="font-extrabold text-xl sm:text-3xl text-[#0C1530] text-center leading-snug pr-8">
             {currentQ.prompt}
           </h2>
         </div>
@@ -818,9 +1012,9 @@ export function LiveHostView({ onExit }) {
 
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 soundEngine.playTab();
-                const updated = liveArenaService.showLeaderboard(room.pin);
+                const updated = await liveArenaService.showLeaderboard(room.pin);
                 if (updated) setRoom(updated);
               }}
               className="btn-n64 btn-n64-yellow px-5 py-2.5 font-arcade text-sm"
@@ -926,10 +1120,10 @@ export function LiveHostView({ onExit }) {
 
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 setCountdownNum(3);
                 soundEngine.playTick();
-                const updated = liveArenaService.advanceToNextQuestion(room.pin);
+                const updated = await liveArenaService.advanceToNextQuestion(room.pin);
                 if (updated) setRoom(updated);
               }}
               className="btn-n64 btn-n64-green px-6 py-3 font-arcade text-sm sm:text-base"
@@ -1086,18 +1280,71 @@ export function LiveHostView({ onExit }) {
           PÓDIO DOS CAMPEÕES!
         </h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end max-w-3xl mx-auto pt-4 border-b-[4px] border-[#FFD700] mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end max-w-3xl mx-auto pt-4 border-b-[4px] border-[#FFD700] mb-7">
           {renderPodium(top2, 2)}
           {renderPodium(top1, 1)}
           {renderPodium(top3, 3)}
         </div>
 
+        {/* Relatório Pedagógico: Perguntas que a turma mais errou */}
+        {(() => {
+          const stats = (room.questions || []).map((q, idx) => {
+            const ansMap = room.answers?.[idx] || room.answers?.[String(idx)] || {};
+            const ansList = Object.values(ansMap);
+            const total = ansList.length;
+            const rights = ansList.filter((a) => a.isCorrect).length;
+            const accuracy = total > 0 ? Math.round((rights / total) * 100) : 0;
+            return { idx, prompt: q.prompt, correctOpt: q.options[q.correctIndex], accuracy, total, rights };
+          });
+          const hardest = [...stats]
+            .filter((s) => s.total > 0 && s.accuracy < 100)
+            .sort((a, b) => a.accuracy - b.accuracy)
+            .slice(0, 3);
+
+          if (hardest.length === 0) return null;
+
+          return (
+            <div className="text-left max-w-3xl mx-auto mb-7 p-4 sm:p-5 rounded-2xl bg-[#1A2F6E] border-[3px] border-[#FFD700]">
+              <div className="font-arcade text-sm sm:text-base text-[#FFD700] flex items-center gap-2 mb-3">
+                <AlertTriangle className="w-5 h-5" />
+                <span>DIAGNÓSTICO DA TURMA — PARA REVISAR EM AULA</span>
+              </div>
+              <div className="space-y-2.5">
+                {hardest.map((item) => (
+                  <div
+                    key={item.idx}
+                    className="p-3 rounded-xl bg-[#0C1530]/75 border border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-extrabold text-xs sm:text-sm text-white">
+                        Q{item.idx + 1}: {item.prompt}
+                      </div>
+                      <div className="text-[11px] font-bold text-[#22E584] mt-0.5">
+                        ✔ Resposta correta: {item.correctOpt}
+                      </div>
+                    </div>
+                    <span
+                      className={`px-2.5 py-1 rounded-xl font-arcade text-xs shrink-0 self-start sm:self-center ${
+                        item.accuracy < 50
+                          ? 'bg-[#E60012] text-white'
+                          : 'bg-[#F59E0B] text-[#0C1530]'
+                      }`}
+                    >
+                      {item.accuracy}% acertaram ({item.rights}/{item.total})
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
+
         <div className="flex flex-wrap items-center justify-center gap-3">
           <button
             type="button"
-            onClick={() => {
+            onClick={async () => {
               soundEngine.playTab();
-              const restarted = liveArenaService.restartRoom(room.pin);
+              const restarted = await liveArenaService.restartRoom(room.pin);
               if (restarted) setRoom(restarted);
             }}
             className="btn-n64 btn-n64-green px-6 py-3.5 font-arcade text-sm sm:text-base"

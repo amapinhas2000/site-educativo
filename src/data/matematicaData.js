@@ -168,6 +168,62 @@ export function generateMathStage(stageNumber) {
     return questions;
   }
 
+  // FASE 5: Super Chefe — Mestre 64 (Porcentagens + Contas Relâmpago em 10s!)
+  if (stageNumber === 5) {
+    for (let i = 0; i < 10; i += 1) {
+      const mode = i % 4;
+      let answer, expr, promptText, explanation;
+
+      if (mode === 0) {
+        // 50% de número par
+        const half = randInt(12, 65);
+        const full = half * 2;
+        answer = half;
+        expr = `50% de ${full} = ?`;
+        promptText = 'Porcentagem Turbo! Quanto é 50% (metade)?';
+        explanation = `50% é sempre a metade: ${full} ÷ 2 = ${half}!`;
+      } else if (mode === 1) {
+        // 10% de múltiplo de 10
+        const tenth = randInt(4, 35);
+        const full = tenth * 10;
+        answer = tenth;
+        expr = `10% de ${full} = ?`;
+        promptText = 'Dica: 10% é dividir por 10! Quanto vale?';
+        explanation = `${full} ÷ 10 = ${tenth}!`;
+      } else if (mode === 2) {
+        // 25% de múltiplo de 4
+        const quarter = randInt(5, 25);
+        const full = quarter * 4;
+        answer = quarter;
+        expr = `25% de ${full} = ?`;
+        promptText = 'Quanto é 25% (um quarto) deste valor?';
+        explanation = `25% é dividir por 4: ${full} ÷ 4 = ${quarter}!`;
+      } else {
+        // Expressão relâmpago (a + b) × c
+        const a = randInt(3, 9);
+        const b = randInt(2, 8);
+        const c = randInt(2, 6);
+        answer = (a + b) * c;
+        expr = `(${a} + ${b}) × ${c} = ?`;
+        promptText = 'SUPER CHEFE 10s! Resolva os parênteses primeiro:';
+        explanation = `${a} + ${b} = ${a + b}, e ${a + b} × ${c} = ${answer}!`;
+      }
+
+      const { options, correctIndex } = buildOptions(answer);
+      questions.push({
+        id: `mat-5-${i}-${Date.now()}`,
+        badge: 'SUPER CHEFE MESTRE 64 👑',
+        timeLimit: 10,
+        visual: { type: 'math-arcade', expression: expr, sublabel: 'MODO TURBO — 10 SEGUNDOS!' },
+        prompt: promptText,
+        options,
+        correctIndex,
+        explanation,
+      });
+    }
+    return questions;
+  }
+
   // FASE 4: Chefe Cronometrado (10 desafios velozes, 12s!)
   for (let i = 0; i < 10; i += 1) {
     const mode = i % 4;

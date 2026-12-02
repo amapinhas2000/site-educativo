@@ -322,6 +322,19 @@ body {
   animation: confetti-fall var(--dur, 2.6s) linear var(--delay, 0s) forwards;
 }
 
+@keyframes map-trail-dash {
+  from {
+    stroke-dashoffset: 64;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.map-trail-flow {
+  animation: map-trail-dash 1.8s linear infinite;
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 10px;
