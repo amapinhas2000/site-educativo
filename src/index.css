@@ -1,0 +1,339 @@
+@import "tailwindcss";
+
+:root {
+  --n64-blue: #0038A8;
+  --n64-blue-light: #2563EB;
+  --n64-red: #E60012;
+  --n64-yellow: #FFD700;
+  --n64-green: #00A859;
+  --n64-ink: #0C1530;
+  --n64-cream: #FFFDF5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  font-family: 'Fredoka', 'Nunito', system-ui, -apple-system, sans-serif;
+  color: var(--n64-ink);
+  overflow-x: hidden;
+  background-color: #1649B8;
+}
+
+.font-arcade {
+  font-family: 'Bungee', cursive;
+  letter-spacing: 0.02em;
+}
+
+.font-pixel {
+  font-family: 'Press Start 2P', monospace;
+}
+
+.font-body {
+  font-family: 'Nunito', 'Fredoka', sans-serif;
+}
+
+/* ===== RETRO N64 SKY + 3D PERSPECTIVE GRID BACKGROUND ===== */
+.n64-backdrop {
+  position: relative;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 18% 15%, rgba(255, 215, 0, 0.22) 0%, transparent 38%),
+    radial-gradient(circle at 82% 20%, rgba(0, 168, 89, 0.18) 0%, transparent 40%),
+    linear-gradient(180deg, #07226B 0%, #0038A8 38%, #1C66E8 72%, #2B89FF 100%);
+  isolation: isolate;
+}
+
+.n64-grid-floor {
+  position: fixed;
+  inset: auto 0 0 0;
+  height: 44vh;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+  perspective: 420px;
+}
+
+.n64-grid-floor::before {
+  content: '';
+  position: absolute;
+  left: -40%;
+  right: -40%;
+  bottom: -15%;
+  height: 130%;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.16) 2px, transparent 2px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.16) 2px, transparent 2px);
+  background-size: 56px 56px;
+  transform: rotateX(62deg);
+  transform-origin: bottom center;
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.9) 15%, transparent 92%);
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.9) 15%, transparent 92%);
+  animation: grid-scroll 6s linear infinite;
+}
+
+@keyframes grid-scroll {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 0 56px;
+  }
+}
+
+/* ===== 3D BEVELED ARCADE CARDS ===== */
+.card-n64 {
+  background: #FFFDF7;
+  border: 3.5px solid var(--n64-ink);
+  border-radius: 22px;
+  box-shadow:
+    0 7px 0 var(--n64-ink),
+    0 12px 24px rgba(7, 18, 52, 0.34),
+    inset 0 4px 0 rgba(255, 255, 255, 0.85);
+}
+
+.card-n64-dark {
+  background: linear-gradient(180deg, #10245E 0%, #09153A 100%);
+  border: 3.5px solid #040919;
+  border-radius: 22px;
+  box-shadow:
+    0 7px 0 #040919,
+    0 14px 28px rgba(4, 9, 25, 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.2);
+}
+
+/* ===== 3D ARCADE BUTTONS ===== */
+.btn-n64 {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 3px solid var(--n64-ink);
+  border-radius: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+  box-shadow:
+    0 5px 0 var(--n64-ink),
+    inset 0 3px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.16);
+}
+
+.btn-n64:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow:
+    0 6px 0 var(--n64-ink),
+    inset 0 3px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.16);
+}
+
+.btn-n64:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow:
+    0 1px 0 var(--n64-ink),
+    inset 0 2px 0 rgba(0, 0, 0, 0.18);
+}
+
+.btn-n64:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  filter: grayscale(0.25);
+}
+
+.btn-n64-blue {
+  background: linear-gradient(180deg, #1E6BFF 0%, #0038A8 100%);
+  color: #FFFFFF;
+}
+
+.btn-n64-red {
+  background: linear-gradient(180deg, #FF2A3B 0%, #E60012 100%);
+  color: #FFFFFF;
+}
+
+.btn-n64-yellow {
+  background: linear-gradient(180deg, #FFE44D 0%, #FFB800 100%);
+  color: var(--n64-ink);
+}
+
+.btn-n64-green {
+  background: linear-gradient(180deg, #18D478 0%, #00A859 100%);
+  color: #FFFFFF;
+}
+
+.btn-n64-purple {
+  background: linear-gradient(180deg, #9B5CFF 0%, #6D28D9 100%);
+  color: #FFFFFF;
+}
+
+.btn-n64-white {
+  background: linear-gradient(180deg, #FFFFFF 0%, #EEF4FF 100%);
+  color: var(--n64-ink);
+}
+
+/* ===== TEXT STROKE & 3D TITLE SHADOW ===== */
+.text-n64-shadow {
+  text-shadow:
+    0 3px 0 var(--n64-ink),
+    2px 0 0 var(--n64-ink),
+    -2px 0 0 var(--n64-ink),
+    0 -2px 0 var(--n64-ink),
+    2px 3px 0 var(--n64-ink),
+    -2px 3px 0 var(--n64-ink);
+}
+
+.text-n64-sm-shadow {
+  text-shadow: 0 2px 0 rgba(12, 21, 48, 0.85);
+}
+
+/* ===== SHINY PROGRESS BAR ===== */
+.n64-progress-track {
+  position: relative;
+  overflow: hidden;
+  border: 2.5px solid var(--n64-ink);
+  border-radius: 999px;
+  background: #0B1940;
+  box-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.5);
+}
+
+.n64-progress-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+}
+
+.n64-progress-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.45) 48%,
+    transparent 76%
+  );
+  transform: translateX(-100%);
+  animation: progress-shine 2.4s ease-in-out infinite;
+}
+
+@keyframes progress-shine {
+  0% {
+    transform: translateX(-120%);
+  }
+  55%, 100% {
+    transform: translateX(140%);
+  }
+}
+
+/* ===== GAMEPLAY ANIMATIONS ===== */
+@keyframes screen-shake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-10px) rotate(-0.8deg); }
+  30% { transform: translateX(9px) rotate(0.8deg); }
+  45% { transform: translateX(-7px) rotate(-0.5deg); }
+  60% { transform: translateX(6px) rotate(0.5deg); }
+  75% { transform: translateX(-3px); }
+}
+
+.animate-shake {
+  animation: screen-shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes float-up-fade {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.75);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -14px) scale(1.12);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -44px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -64px) scale(0.9);
+  }
+}
+
+.animate-float-up {
+  animation: float-up-fade 1.05s ease-out forwards;
+}
+
+@keyframes star-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0) rotate(-35deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.24) rotate(8deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.animate-star-pop {
+  animation: star-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes bounce-gentle {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-bounce-gentle {
+  animation: bounce-gentle 2.4s ease-in-out infinite;
+}
+
+@keyframes confetti-fall {
+  0% {
+    transform: translateY(-10vh) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(105vh) rotate(720deg);
+    opacity: 0.7;
+  }
+}
+
+.confetti-piece {
+  position: fixed;
+  top: -20px;
+  z-index: 60;
+  pointer-events: none;
+  animation: confetti-fall var(--dur, 2.6s) linear var(--delay, 0s) forwards;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0B1940;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #FFD700;
+  border-radius: 999px;
+  border: 2px solid #0B1940;
+}
