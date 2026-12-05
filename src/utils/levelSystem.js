@@ -61,19 +61,19 @@ export function getComboMultiplier(streak) {
 }
 
 /**
- * Calcula aprovação e estrelas (1 a 3) com base na taxa de acerto
+ * Calcula aprovação (mínimo 70%, ex: 6 de 8) e estrelas (1 a 3) com base na taxa de acerto
  */
 export function evaluateStagePerformance(correctCount, totalCount) {
   const ratio = totalCount > 0 ? correctCount / totalCount : 0;
   const percent = Math.round(ratio * 100);
 
-  if (percent < 60) {
+  if (percent < 70) {
     return { passed: false, stars: 0, percent, completionBonusXp: 0 };
   }
   if (percent >= 90) {
     return { passed: true, stars: 3, percent, completionBonusXp: 90 };
   }
-  if (percent >= 75) {
+  if (percent >= 80) {
     return { passed: true, stars: 2, percent, completionBonusXp: 60 };
   }
   return { passed: true, stars: 1, percent, completionBonusXp: 35 };

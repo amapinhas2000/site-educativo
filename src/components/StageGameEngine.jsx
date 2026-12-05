@@ -24,6 +24,41 @@ import {
 } from '../utils/levelSystem';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
+const MAX_STAGE_QUESTIONS = 8;
+
+function shuffleCopy(list) {
+  const arr = [...list];
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/**
+ * Sorteia até 8 perguntas aleatórias (sem repetir) e embaralha as alternativas
+ * ajustando automaticamente o índice da resposta correta.
+ */
+function prepareStageQuestions(rawQuestions, maxCount = MAX_STAGE_QUESTIONS) {
+  if (!Array.isArray(rawQuestions) || rawQuestions.length === 0) return [];
+  const picked = shuffleCopy(rawQuestions).slice(0, Math.min(maxCount, rawQuestions.length));
+
+  return picked.map((q) => {
+    if (!Array.isArray(q.options) || q.options.length <= 1) return q;
+    const indexed = q.options.map((text, origIdx) => ({
+      text,
+      isCorrect: origIdx === q.correctIndex,
+    }));
+    const shuffledOpts = shuffleCopy(indexed);
+    const nextCorrectIndex = shuffledOpts.findIndex((o) => o.isCorrect);
+
+    return {
+      ...q,
+      options: shuffledOpts.map((o) => o.text),
+      correctIndex: nextCorrectIndex >= 0 ? nextCorrectIndex : 0,
+    };
+  });
+}
 
 function HabitatThumb({ src, alt, fallbackEmoji }) {
   const [failed, setFailed] = useState(false);
@@ -59,7 +94,7 @@ export function StageGameEngine({
   const [runSeed, setRunSeed] = useState(0);
 
   const questions = useMemo(
-    () => getStageQuestions(world.id, stageNumber),
+    () => prepareStageQuestions(getStageQuestions(world.id, stageNumber), MAX_STAGE_QUESTIONS),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [world.id, stageNumber, runSeed]
   );
@@ -265,7 +300,7 @@ export function StageGameEngine({
           <p className="font-bold text-slate-700 text-base sm:text-lg mb-5">
             {finishedResult.passed
               ? 'Mandou super bem! Você conquistou Estrelas e XP para o Placar Geral!'
-              : 'Você precisa de pelo menos 60% de acertos para liberar a próxima fase. Tente de novo!'}
+              : 'Você precisa de pelo menos 70% de acertos (6 de 8) para liberar a próxima fase. Tente de novo!'}
           </p>
 
           {/* Estrelas animadas */}
@@ -656,7 +691,11 @@ export function StageGameEngine({
                     ? 'TEMPO ESGOTADO! ⏱️'
                     : 'OPS! NÃO FOI DESSA VEZ!'}
                 </div>
-                <p className="text-sm font-bold mt-0.5">{currentQuestion.explanation}</p>
+                <p className="text-sm font-bold mt-1">
+                  💡{' '}
+                  {currentQuestion.explanation ||
+                    'Observe a alternativa correta destacada em verde antes de avançar!'}
+                </p>
               </div>
             </div>
 
