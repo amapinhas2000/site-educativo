@@ -19,6 +19,8 @@ export function TeacherModeModal({
   isOpen,
   onClose,
   ranking,
+  hideDemoProfiles = false,
+  onToggleHideDemo,
   onResetPlayerProgress,
   onDeletePlayer,
   onUpdatePlayerPin,
@@ -50,7 +52,7 @@ export function TeacherModeModal({
       setPinInput('');
     } else {
       soundEngine.playWrong();
-      setError('PIN do Professor incorreto! (Padrão: 6464)');
+      setError('PIN do Professor incorreto!');
     }
   };
 
@@ -115,7 +117,7 @@ export function TeacherModeModal({
                 <span>Acesso Restrito ao Docente</span>
               </div>
               <p className="text-xs text-slate-700">
-                Digite o PIN padrão de sala de aula <strong className="font-pixel text-[#0038A8]">6464</strong> para gerenciar os jogadores.
+                Digite o PIN do Modo Professor para gerenciar os jogadores e turmas.
               </p>
             </div>
 
@@ -134,7 +136,7 @@ export function TeacherModeModal({
                 setPinInput(e.target.value.replace(/\D/g, '').slice(0, 4));
                 setError('');
               }}
-              placeholder="6464"
+              placeholder="••••"
               className="w-full px-4 py-3 rounded-xl border-[3px] border-[#0C1530] font-pixel text-xl tracking-[0.5em] text-center"
               autoFocus
             />
@@ -191,18 +193,39 @@ export function TeacherModeModal({
                 <span>Exportar Planilha (.CSV)</span>
               </button>
 
+              {onToggleHideDemo && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playClick();
+                    onToggleHideDemo();
+                    notify(
+                      !hideDemoProfiles
+                        ? 'Perfis DEMO ocultados no Login e Ranking!'
+                        : 'Perfis DEMO visíveis novamente!'
+                    );
+                  }}
+                  className={`btn-n64 px-4 py-2.5 text-xs font-extrabold ${
+                    hideDemoProfiles ? 'btn-n64-blue' : 'btn-n64-white'
+                  }`}
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>{hideDemoProfiles ? 'Mostrar Perfis DEMO' : 'Ocultar Perfis DEMO'}</span>
+                </button>
+              )}
+
               {ranking.some((p) => p.isDemo) && (
                 <button
                   type="button"
                   onClick={() => {
                     soundEngine.playClick();
                     onRemoveDemoPlayers();
-                    notify('Jogadores DEMO removidos!');
+                    notify('Jogadores DEMO removidos permanentemente!');
                   }}
                   className="btn-n64 btn-n64-yellow px-4 py-2.5 text-xs font-extrabold"
                 >
-                  <Sparkles className="w-4 h-4" />
-                  <span>Remover Perfis DEMO</span>
+                  <Trash2 className="w-4 h-4" />
+                  <span>Limpar Perfis DEMO</span>
                 </button>
               )}
 

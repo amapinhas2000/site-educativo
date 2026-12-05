@@ -190,10 +190,17 @@ export function AuthScreen({
             <form onSubmit={handleSubmitLogin} className="space-y-5">
               {players.length > 0 && (
                 <div>
-                  <label className="block font-arcade text-xs sm:text-sm text-[#0038A8] mb-2.5">
-                    SELECIONE SEU CARTUCHO DE JOGADOR:
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 max-h-56 overflow-y-auto pr-1">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <label className="block font-arcade text-xs sm:text-sm text-[#0038A8]">
+                      SELECIONE SEU CARTUCHO DE JOGADOR ({players.length}):
+                    </label>
+                    {players.length > 6 && (
+                      <span className="text-[11px] font-bold text-slate-500">
+                        Role para ver todos ↕️
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 max-h-40 sm:max-h-44 overflow-y-auto pr-1.5 p-1 rounded-2xl bg-slate-50/80 border-2 border-slate-200">
                     {players.map((p) => {
                       const active = selectedUsername.toLowerCase() === p.username.toLowerCase();
                       const lvl = getLevelInfo(p.xp);

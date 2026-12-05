@@ -30,8 +30,30 @@ export default function App() {
   const [activeStage, setActiveStage] = useState(null); // { worldId, stageNumber } | null
   const [guestArenaOpen, setGuestArenaOpen] = useState(() => Boolean(getInitialArenaPinFromUrl()));
   const [rankingTvOpen, setRankingTvOpen] = useState(false);
+  const [hideDemoProfiles, setHideDemoProfiles] = useState(() => {
+    try {
+      return localStorage.getItem('saber64_hide_demo_profiles') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [muted, setMuted] = useState(() => soundEngine.isMuted());
   const [teacherOpen, setTeacherOpen] = useState(false);
+
+  const visiblePlayers = hideDemoProfiles ? players.filter((p) => !p.isDemo) : players;
+  const visibleRanking = hideDemoProfiles ? ranking.filter((p) => !p.isDemo) : ranking;
+
+  const handleToggleHideDemo = () => {
+    setHideDemoProfiles((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('saber64_hide_demo_profiles', String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   const syncFromStorage = useCallback(() => {
     setPlayers(storageService.getAllPlayers());
@@ -167,7 +189,7 @@ export default function App() {
           </div>
         ) : (
           <AuthScreen
-            players={players}
+            players={visiblePlayers}
             onLogin={handleLogin}
             onRegister={handleRegister}
             muted={muted}
@@ -215,7 +237,7 @@ export default function App() {
                     : getWorldById(activeStage.worldId)
                 }
                 stageNumber={activeStage.stageNumber}
-                ranking={ranking}
+                ranking={visibleRanking}
                 currentPlayerId={currentPlayer.id}
                 onCompleteStage={handleCompleteStage}
                 onExitToMap={() => setActiveStage(null)}
@@ -236,7 +258,7 @@ export default function App() {
               />
             ) : activeTab === 'ranking' ? (
               <RankingView
-                ranking={ranking}
+                ranking={visibleRanking}
                 currentPlayerId={currentPlayer.id}
                 onOpenRankingTV={() => setRankingTvOpen(true)}
               />
@@ -245,7 +267,7 @@ export default function App() {
                 key={selectedWorld.id}
                 world={selectedWorld}
                 worldProgress={currentPlayer.progress?.[selectedWorld.id] || {}}
-                ranking={ranking}
+                ranking={visibleRanking}
                 currentPlayer={currentPlayer}
                 currentPlayerId={currentPlayer.id}
                 onStartStage={(worldId, stageNumber) =>
@@ -260,7 +282,7 @@ export default function App() {
 
       {/* Telão do Ranking Ao Vivo (Projetor da Sala) */}
       {rankingTvOpen && (
-        <LiveRankingTV ranking={ranking} onClose={() => setRankingTvOpen(false)} />
+        <LiveRankingTV ranking={visibleRanking} onClose={() => setRankingTvOpen(false)} />
       )}
 
       {/* Modal Modo Professor */}
@@ -268,6 +290,8 @@ export default function App() {
         isOpen={teacherOpen}
         onClose={() => setTeacherOpen(false)}
         ranking={ranking}
+        hideDemoProfiles={hideDemoProfiles}
+        onToggleHideDemo={handleToggleHideDemo}
         onResetPlayerProgress={handleResetPlayerProgress}
         onDeletePlayer={handleDeletePlayer}
         onUpdatePlayerPin={handleUpdatePlayerPin}

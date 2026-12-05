@@ -143,8 +143,8 @@ export function WorldMapView({
                 <Crown className="w-3.5 h-3.5 text-[#FFD700] fill-[#FFD700] shrink-0" />
                 <span className="text-[11px] font-extrabold text-white whitespace-nowrap">
                   {myRank === 1
-                    ? 'Você é o 1º!'
-                    : `Líder: ${leader.username} (${xpToRival > 0 && rivalAbove ? `-${xpToRival} XP` : `${leader.xp} XP`})`}
+                    ? `Você é o 1º! (${leader.xp} XP)`
+                    : `Líder: ${leader.username} (${leader.xp} XP${xpToRival > 0 && rivalAbove ? ` • +${xpToRival} XP à frente` : ''})`}
                 </span>
                 <Trophy className="w-3.5 h-3.5 text-[#FFD700] shrink-0" />
               </button>
@@ -278,9 +278,9 @@ export function WorldMapView({
                 )}
               </button>
 
-              {/* Placa de Nome da Fase */}
+              {/* Placa de Nome da Fase (quebra em até 2 linhas para exibir Fase 5 inteira) */}
               <span
-                className={`mt-1.5 px-2 py-0.5 rounded-lg border-2 border-[#0C1530] text-[10px] sm:text-[11px] font-black whitespace-nowrap max-w-[115px] sm:max-w-[140px] truncate shadow ${
+                className={`mt-1.5 px-2 py-0.5 rounded-lg border-2 border-[#0C1530] text-[9.5px] sm:text-[10.5px] leading-tight font-black text-center max-w-[116px] sm:max-w-[144px] line-clamp-2 shadow ${
                   isSelected
                     ? 'bg-[#FFD700] text-[#0C1530]'
                     : 'bg-[#0C1530]/85 text-white'

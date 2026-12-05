@@ -81,7 +81,7 @@ export function WorldNav({ activeTab, onSelectTab, onStartLightning, playerProgr
               }`}
             >
               {world.featured && (
-                <span className="absolute -top-2.5 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFD700] border-2 border-[#0C1530] text-[#0C1530] text-[9px] font-black shadow-sm">
+                <span className="absolute -top-2.5 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFD700] border-2 border-[#0C1530] text-[#0C1530] text-[9px] font-black shadow-sm">
                   <Sparkles className="w-2.5 h-2.5" />
                   DESTAQUE
                 </span>
