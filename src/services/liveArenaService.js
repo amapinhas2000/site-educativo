@@ -40,39 +40,43 @@ function generateRandomPin() {
 
 export function buildQuestionPool({
   source = 'informatica',
+  sources = null,
   count = 10,
   timePerQuestion = 20,
   customQuestions = [],
 }) {
-  if (source === 'personalizado') {
-    return customQuestions.map((q, idx) => ({
-      id: q.id || `custom-${idx + 1}`,
-      prompt: q.prompt.trim(),
-      options: q.options.map((o) => o.trim()),
-      correctIndex: q.correctIndex,
-      timeLimit: Number(q.timeLimit) || timePerQuestion,
-      subjectLabel: 'Quiz Personalizado',
-      visual: null,
-    }));
+  const activeSources =
+    Array.isArray(sources) && sources.length > 0
+      ? sources
+      : source === 'aleatorio'
+      ? WORLDS.map((w) => w.id)
+      : [source];
+
+  const onlyCustom = activeSources.length === 1 && activeSources[0] === 'personalizado';
+  const normalizedCustom = customQuestions.map((q, idx) => ({
+    id: q.id || `custom-${idx + 1}`,
+    prompt: q.prompt.trim(),
+    options: q.options.map((o) => o.trim()),
+    correctIndex: q.correctIndex,
+    timeLimit: Number(q.timeLimit) || timePerQuestion,
+    subjectLabel: '✏️ Personalizado',
+    visual: null,
+  }));
+
+  if (onlyCustom) {
+    return normalizedCustom;
   }
 
   let rawPool = [];
 
-  if (source === 'aleatorio') {
-    WORLDS.forEach((world) => {
-      for (let stage = 1; stage <= 4; stage += 1) {
-        const qs = getStageQuestions(world.id, stage);
-        qs.forEach((q) => {
-          rawPool.push({
-            ...q,
-            subjectLabel: `${world.emoji} ${world.subject}`,
-          });
-        });
-      }
-    });
-  } else {
-    const world = WORLDS.find((w) => w.id === source) || WORLDS[0];
-    for (let stage = 1; stage <= 4; stage += 1) {
+  activeSources.forEach((srcId) => {
+    if (srcId === 'personalizado') {
+      rawPool = rawPool.concat(normalizedCustom);
+      return;
+    }
+    const world = WORLDS.find((w) => w.id === srcId);
+    if (!world) return;
+    for (let stage = 1; stage <= 5; stage += 1) {
       const qs = getStageQuestions(world.id, stage);
       qs.forEach((q) => {
         rawPool.push({
@@ -81,7 +85,7 @@ export function buildQuestionPool({
         });
       });
     }
-  }
+  });
 
   const selected = shuffleArray(rawPool).slice(0, count);
   return selected.map((q, idx) => ({
@@ -89,7 +93,7 @@ export function buildQuestionPool({
     prompt: q.prompt,
     options: q.options.slice(0, 4),
     correctIndex: q.correctIndex,
-    timeLimit: timePerQuestion,
+    timeLimit: q.timeLimit || timePerQuestion,
     subjectLabel: q.subjectLabel,
     visual: q.visual || null,
   }));
@@ -159,20 +163,24 @@ function saveLocalRoom(room) {
 }
 
 class LocalArenaAdapter {
-  async createRoom({ source, count, timePerQuestion, customQuestions = [] }) {
+  async createRoom({ source, sources, count, timePerQuestion, customQuestions = [] }) {
     const rooms = readLocalRooms();
     let pin = generateRandomPin();
     while (rooms[pin]) pin = generateRandomPin();
-    const questions = buildQuestionPool({ source, count, timePerQuestion, customQuestions });
+    const questions = buildQuestionPool({ source, sources, count, timePerQuestion, customQuestions });
 
     return saveLocalRoom({
       pin,
       status: 'lobby',
       config: {
         source,
+        sources: sources || [source],
         count: questions.length,
         timePerQuestion,
-        customQuestions: source === 'personalizado' ? customQuestions : [],
+        customQuestions:
+          source === 'personalizado' || (Array.isArray(sources) && sources.includes('personalizado'))
+            ? customQuestions
+            : [],
       },
       questions,
       currentQuestionIndex: 0,
@@ -375,6 +383,7 @@ class LocalArenaAdapter {
     if (!room) return null;
     const questions = buildQuestionPool({
       source: room.config.source,
+      sources: room.config.sources,
       count: room.config.count,
       timePerQuestion: room.config.timePerQuestion,
       customQuestions: room.config.customQuestions || [],
@@ -519,18 +528,22 @@ class SupabaseArenaAdapter {
     return hydrateSupabaseRoom(roomRow, participants || []);
   }
 
-  async createRoom({ source, count, timePerQuestion, customQuestions = [] }) {
+  async createRoom({ source, sources, count, timePerQuestion, customQuestions = [] }) {
     if (this._useLocal()) {
-      return localAdapter.createRoom({ source, count, timePerQuestion, customQuestions });
+      return localAdapter.createRoom({ source, sources, count, timePerQuestion, customQuestions });
     }
 
     const pin = generateRandomPin();
-    const questions = buildQuestionPool({ source, count, timePerQuestion, customQuestions });
+    const questions = buildQuestionPool({ source, sources, count, timePerQuestion, customQuestions });
     const config = {
       source,
+      sources: sources || [source],
       count: questions.length,
       timePerQuestion,
-      customQuestions: source === 'personalizado' ? customQuestions : [],
+      customQuestions:
+        source === 'personalizado' || (Array.isArray(sources) && sources.includes('personalizado'))
+          ? customQuestions
+          : [],
     };
 
     const { data, error } = await supabase
@@ -801,6 +814,7 @@ class SupabaseArenaAdapter {
 
     const questions = buildQuestionPool({
       source: room.config.source,
+      sources: room.config.sources,
       count: room.config.count,
       timePerQuestion: room.config.timePerQuestion,
       customQuestions: room.config.customQuestions || [],

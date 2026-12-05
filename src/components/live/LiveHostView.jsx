@@ -45,9 +45,11 @@ const SOURCE_OPTIONS = [
   { id: 'personalizado', label: 'Quiz Personalizado', sub: 'Crie suas próprias perguntas', emoji: '✏️' },
 ];
 
+const WORLD_IDS = WORLDS.map((w) => w.id);
+
 export function LiveHostView({ onExit }) {
-  // Estado de configuração da sala
-  const [source, setSource] = useState('informatica');
+  // Estado de configuração da sala (seleção múltipla de fontes!)
+  const [selectedSources, setSelectedSources] = useState(['informatica']);
   const [questionCount, setQuestionCount] = useState(5);
   const [timePerQuestion, setTimePerQuestion] = useState(20);
   const [customQuestions, setCustomQuestions] = useState([
@@ -279,16 +281,47 @@ export function LiveHostView({ onExit }) {
     soundEngine.playCorrect(1);
   };
 
+  const hasCustomSelected = selectedSources.includes('personalizado');
+  const onlyCustomSelected = selectedSources.length === 1 && hasCustomSelected;
+  const allWorldsSelected = WORLD_IDS.every((id) => selectedSources.includes(id));
+
+  const toggleSource = (id) => {
+    soundEngine.playClick();
+    setSetupError('');
+
+    if (id === 'aleatorio') {
+      // Seleciona todas as 5 matérias de uma vez
+      setSelectedSources((prev) =>
+        WORLD_IDS.every((wId) => prev.includes(wId)) ? ['informatica'] : [...WORLD_IDS]
+      );
+      return;
+    }
+
+    setSelectedSources((prev) => {
+      if (prev.includes(id)) {
+        const next = prev.filter((item) => item !== id);
+        return next.length > 0 ? next : prev; // mantém ao menos 1 fonte selecionada
+      }
+      return [...prev, id];
+    });
+  };
+
   const handleCreateRoom = async () => {
-    if (source === 'personalizado' && customQuestions.length === 0) {
-      setSetupError('Adicione pelo menos 1 pergunta ao seu quiz personalizado!');
+    if (selectedSources.length === 0) {
+      setSetupError('Selecione pelo menos 1 fonte de perguntas!');
+      soundEngine.playWrong();
+      return;
+    }
+    if (hasCustomSelected && customQuestions.length === 0) {
+      setSetupError('Adicione pelo menos 1 pergunta ao seu Quiz Personalizado (ou desmarque-o)!');
       soundEngine.playWrong();
       return;
     }
     soundEngine.playVictory();
     const created = await liveArenaService.createRoom({
-      source,
-      count: source === 'personalizado' ? customQuestions.length : questionCount,
+      source: onlyCustomSelected ? 'personalizado' : selectedSources[0],
+      sources: selectedSources,
+      count: onlyCustomSelected ? customQuestions.length : questionCount,
       timePerQuestion,
       customQuestions,
     });
@@ -383,31 +416,41 @@ export function LiveHostView({ onExit }) {
             </div>
           )}
 
-          {/* Fonte das Perguntas */}
+          {/* Fonte das Perguntas (Seleção Múltipla!) */}
           <div>
-            <label className="block font-arcade text-xs sm:text-sm text-[#0C1530] mb-2.5">
-              1. FONTE DAS PERGUNTAS:
-            </label>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <label className="block font-arcade text-xs sm:text-sm text-[#0C1530]">
+                1. FONTES DAS PERGUNTAS (ESCOLHA 1 OU COMBINE VÁRIAS):
+              </label>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#EFF6FF] border-2 border-[#0038A8] text-[#0038A8] text-xs font-black">
+                {selectedSources.length}{' '}
+                {selectedSources.length === 1 ? 'fonte marcada' : 'fontes marcadas'}
+              </span>
+            </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
               {SOURCE_OPTIONS.map((opt) => {
-                const active = source === opt.id;
+                const active =
+                  opt.id === 'aleatorio'
+                    ? allWorldsSelected
+                    : selectedSources.includes(opt.id);
                 return (
                   <button
                     key={opt.id}
                     type="button"
-                    onClick={() => {
-                      soundEngine.playClick();
-                      setSource(opt.id);
-                      setSetupError('');
-                    }}
-                    className={`p-3 rounded-2xl border-[3px] text-left transition-all cursor-pointer ${
+                    onClick={() => toggleSource(opt.id)}
+                    className={`relative p-3 rounded-2xl border-[3px] text-left transition-all cursor-pointer ${
                       active
                         ? 'bg-[#FEF3C7] border-[#0C1530] shadow-[0_4px_0_#0C1530] -translate-y-0.5'
                         : 'bg-white border-slate-300 hover:border-[#0038A8]'
                     }`}
                   >
+                    {active && (
+                      <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[#00A859] border-2 border-[#0C1530] text-white flex items-center justify-center">
+                        <Check className="w-3.5 h-3.5 stroke-[3]" />
+                      </span>
+                    )}
                     <div className="text-2xl mb-1">{opt.emoji}</div>
-                    <div className="font-arcade text-xs text-[#0C1530] leading-tight">
+                    <div className="font-arcade text-xs text-[#0C1530] leading-tight pr-6">
                       {opt.label}
                     </div>
                     <div className="text-[11px] font-bold text-slate-600 mt-0.5 leading-tight">
@@ -419,8 +462,8 @@ export function LiveHostView({ onExit }) {
             </div>
           </div>
 
-          {/* Quantidade e Tempo (para matérias ou aleatório) */}
-          {source !== 'personalizado' ? (
+          {/* Quantidade e Tempo (sempre visível quando há matérias selecionadas) */}
+          {!onlyCustomSelected && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
                 <label className="block font-arcade text-xs sm:text-sm text-[#0C1530] mb-2">
@@ -469,8 +512,10 @@ export function LiveHostView({ onExit }) {
                 </div>
               </div>
             </div>
-          ) : (
-            /* Construtor de Quiz Personalizado */
+          )}
+
+          {/* Construtor de Quiz Personalizado (aparece sempre que 'Quiz Personalizado' estiver marcado) */}
+          {hasCustomSelected && (
             <div className="p-4 sm:p-5 rounded-2xl bg-[#F8FAFC] border-[3px] border-[#0C1530] space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-arcade text-sm sm:text-base text-[#0038A8] flex items-center gap-2">
