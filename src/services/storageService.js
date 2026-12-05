@@ -169,15 +169,7 @@ class HybridStorageService {
 
       this.cloudReady = true;
 
-      if (!data || data.length === 0) {
-        // Semeia os 3 jogadores demo na nuvem na primeira inicialização
-        const demos = createDemoPlayers();
-        await this._upsertCloudRows(demos);
-        this._writeLocalPlayers(demos);
-        return demos;
-      }
-
-      const players = data.map(rowToPlayer);
+      const players = (data || []).map(rowToPlayer);
       this._writeLocalPlayers(players);
       return players;
     } catch {
@@ -378,18 +370,18 @@ class HybridStorageService {
     };
   }
 
-  resetPlayerProgress(playerId) {
+  async resetPlayerProgress(playerId) {
     const players = this._readLocalPlayers();
     const idx = players.findIndex((p) => p.id === playerId);
     if (idx === -1) return false;
     const updated = { ...players[idx], xp: 0, progress: {} };
     players[idx] = updated;
     this._writeLocalPlayers(players);
-    this._upsertCloudPlayer(updated);
+    await this._upsertCloudPlayer(updated);
     return true;
   }
 
-  updatePlayerPin(playerId, newPin) {
+  async updatePlayerPin(playerId, newPin) {
     if (!/^\d{4}$/.test(newPin)) return false;
     const players = this._readLocalPlayers();
     const idx = players.findIndex((p) => p.id === playerId);
@@ -397,7 +389,7 @@ class HybridStorageService {
     const updated = { ...players[idx], pin: newPin };
     players[idx] = updated;
     this._writeLocalPlayers(players);
-    this._upsertCloudPlayer(updated);
+    await this._upsertCloudPlayer(updated);
     return true;
   }
 

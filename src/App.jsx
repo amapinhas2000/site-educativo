@@ -128,8 +128,8 @@ export default function App() {
   );
 
   // Ações do Modo Professor
-  const handleResetPlayerProgress = (playerId) => {
-    storageService.resetPlayerProgress(playerId);
+  const handleResetPlayerProgress = async (playerId) => {
+    await storageService.resetPlayerProgress(playerId);
     syncFromStorage();
   };
 
@@ -141,8 +141,8 @@ export default function App() {
     syncFromStorage();
   };
 
-  const handleUpdatePlayerPin = (playerId, newPin) => {
-    storageService.updatePlayerPin(playerId, newPin);
+  const handleUpdatePlayerPin = async (playerId, newPin) => {
+    await storageService.updatePlayerPin(playerId, newPin);
     syncFromStorage();
   };
 

@@ -56,13 +56,13 @@ export function TeacherModeModal({
     }
   };
 
-  const handleSaveNewPin = (playerId) => {
+  const handleSaveNewPin = async (playerId) => {
     if (!/^\d{4}$/.test(newPinValue)) {
       soundEngine.playWrong();
       notify('O novo PIN precisa ter exatamente 4 números!');
       return;
     }
-    onUpdatePlayerPin(playerId, newPinValue);
+    await onUpdatePlayerPin(playerId, newPinValue);
     soundEngine.playCorrect(1);
     setEditingPinId(null);
     setNewPinValue('');
@@ -217,9 +217,9 @@ export function TeacherModeModal({
               {ranking.some((p) => p.isDemo) && (
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     soundEngine.playClick();
-                    onRemoveDemoPlayers();
+                    await onRemoveDemoPlayers();
                     notify('Jogadores DEMO removidos permanentemente!');
                   }}
                   className="btn-n64 btn-n64-yellow px-4 py-2.5 text-xs font-extrabold"
@@ -246,9 +246,9 @@ export function TeacherModeModal({
                   <span className="text-xs font-black text-[#991B1B]">Apagar toda a turma?</span>
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={async () => {
                       soundEngine.playWrong();
-                      onResetAllData({ withDemo: false });
+                      await onResetAllData({ withDemo: false });
                       setConfirmClearAll(false);
                       notify('Todos os jogadores foram apagados!');
                     }}
@@ -351,9 +351,9 @@ export function TeacherModeModal({
 
                         <button
                           type="button"
-                          onClick={() => {
+                          onClick={async () => {
                             soundEngine.playClick();
-                            onResetPlayerProgress(p.id);
+                            await onResetPlayerProgress(p.id);
                             notify(`Progresso de ${p.username} zerado!`);
                           }}
                           className="btn-n64 btn-n64-yellow px-2.5 py-1.5 text-xs"
@@ -365,9 +365,9 @@ export function TeacherModeModal({
 
                         <button
                           type="button"
-                          onClick={() => {
+                          onClick={async () => {
                             soundEngine.playWrong();
-                            onDeletePlayer(p.id);
+                            await onDeletePlayer(p.id);
                             notify(`Jogador ${p.username} excluído.`);
                           }}
                           className="btn-n64 btn-n64-red px-2.5 py-1.5 text-xs"
