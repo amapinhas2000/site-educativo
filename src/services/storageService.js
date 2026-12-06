@@ -452,6 +452,149 @@ class HybridStorageService {
     };
   }
 
+  saveDetectiveResult(
+    playerId,
+    { levelId, score = 0, accuracy = 0, maxStreak = 0, stars = 0, xpEarned = 0, passed = false }
+  ) {
+    if (!playerId) return null;
+    const players = this._readLocalPlayers();
+    const idx = players.findIndex((p) => p.id === playerId);
+    if (idx === -1) return null;
+
+    const player = { ...players[idx] };
+    const previousXp = player.xp || 0;
+    player.xp = previousXp + Math.max(0, Math.round(xpEarned));
+
+    const progress = { ...(player.progress || {}) };
+    const detMap = { ...(progress.detetive || {}) };
+    const prevLvl = detMap[levelId] || {
+      completed: false,
+      stars: 0,
+      bestScore: 0,
+      bestAccuracy: 0,
+      bestStreak: 0,
+    };
+
+    detMap[levelId] = {
+      completed: prevLvl.completed || passed,
+      stars: Math.max(prevLvl.stars || 0, stars || 0),
+      bestScore: Math.max(prevLvl.bestScore || 0, score || 0),
+      bestAccuracy: Math.max(prevLvl.bestAccuracy || 0, accuracy || 0),
+      bestStreak: Math.max(prevLvl.bestStreak || 0, maxStreak || 0),
+    };
+
+    progress.detetive = detMap;
+    player.progress = progress;
+
+    players[idx] = player;
+    this._writeLocalPlayers(players);
+    this._upsertCloudPlayer(player);
+
+    return {
+      player,
+      previousXp,
+      newXp: player.xp,
+    };
+  }
+
+  saveMouseAcademyResult(
+    playerId,
+    { stageId, accuracy = 0, elapsedSec = 0, stars = 0, xpEarned = 0, passed = false }
+  ) {
+    if (!playerId) return null;
+    const players = this._readLocalPlayers();
+    const idx = players.findIndex((p) => p.id === playerId);
+    if (idx === -1) return null;
+
+    const player = { ...players[idx] };
+    const previousXp = player.xp || 0;
+    player.xp = previousXp + Math.max(0, Math.round(xpEarned));
+
+    const progress = { ...(player.progress || {}) };
+    const mouseMap = { ...(progress.mouse || {}) };
+    const prevStage = mouseMap[stageId] || {
+      completed: false,
+      stars: 0,
+      bestAccuracy: 0,
+      bestTime: 0,
+    };
+
+    const bestTime =
+      passed && elapsedSec > 0
+        ? prevStage.bestTime > 0
+          ? Math.min(prevStage.bestTime, elapsedSec)
+          : elapsedSec
+        : prevStage.bestTime || 0;
+
+    mouseMap[stageId] = {
+      completed: prevStage.completed || passed,
+      stars: Math.max(prevStage.stars || 0, stars || 0),
+      bestAccuracy: Math.max(prevStage.bestAccuracy || 0, accuracy || 0),
+      bestTime,
+    };
+
+    progress.mouse = mouseMap;
+    player.progress = progress;
+
+    players[idx] = player;
+    this._writeLocalPlayers(players);
+    this._upsertCloudPlayer(player);
+
+    return {
+      player,
+      previousXp,
+      newXp: player.xp,
+    };
+  }
+
+  saveLogicRobotResult(
+    playerId,
+    { levelId, blocksUsed = 0, stars = 0, xpEarned = 0, passed = false }
+  ) {
+    if (!playerId) return null;
+    const players = this._readLocalPlayers();
+    const idx = players.findIndex((p) => p.id === playerId);
+    if (idx === -1) return null;
+
+    const player = { ...players[idx] };
+    const previousXp = player.xp || 0;
+    player.xp = previousXp + Math.max(0, Math.round(xpEarned));
+
+    const progress = { ...(player.progress || {}) };
+    const robotMap = { ...(progress.robologico || {}) };
+    const prevLvl = robotMap[levelId] || {
+      completed: false,
+      stars: 0,
+      bestBlocks: 0,
+    };
+
+    const bestBlocks =
+      passed && blocksUsed > 0
+        ? prevLvl.bestBlocks > 0
+          ? Math.min(prevLvl.bestBlocks, blocksUsed)
+          : blocksUsed
+        : prevLvl.bestBlocks || 0;
+
+    robotMap[levelId] = {
+      completed: prevLvl.completed || passed,
+      stars: Math.max(prevLvl.stars || 0, stars || 0),
+      bestBlocks,
+    };
+
+    progress.robologico = robotMap;
+    player.progress = progress;
+
+    players[idx] = player;
+    this._writeLocalPlayers(players);
+    this._upsertCloudPlayer(player);
+
+    return {
+      player,
+      previousXp,
+      newXp: player.xp,
+    };
+  }
+
   async resetPlayerProgress(playerId) {
     const players = this._readLocalPlayers();
     const idx = players.findIndex((p) => p.id === playerId);

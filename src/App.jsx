@@ -13,6 +13,9 @@ import { TeacherModeModal } from './components/TeacherModeModal';
 import { LiveArenaContainer } from './components/live/LiveArenaContainer';
 import { TypingGameView } from './components/typing/TypingGameView';
 import { BuildPCGameView } from './components/pcbuilder/BuildPCGameView';
+import { ScamDetectiveView } from './components/scamdetective/ScamDetectiveView';
+import { MouseAcademyView } from './components/mouse/MouseAcademyView';
+import { LogicRobotView } from './components/robot/LogicRobotView';
 
 function getInitialArenaPinFromUrl() {
   if (typeof window === 'undefined') return '';
@@ -147,6 +150,33 @@ export default function App() {
     [currentPlayer, syncFromStorage]
   );
 
+  const handleSaveDetectiveResult = useCallback(
+    (result) => {
+      if (!currentPlayer) return;
+      storageService.saveDetectiveResult(currentPlayer.id, result);
+      syncFromStorage();
+    },
+    [currentPlayer, syncFromStorage]
+  );
+
+  const handleSaveMouseResult = useCallback(
+    (result) => {
+      if (!currentPlayer) return;
+      storageService.saveMouseAcademyResult(currentPlayer.id, result);
+      syncFromStorage();
+    },
+    [currentPlayer, syncFromStorage]
+  );
+
+  const handleSaveRobotResult = useCallback(
+    (result) => {
+      if (!currentPlayer) return;
+      storageService.saveLogicRobotResult(currentPlayer.id, result);
+      syncFromStorage();
+    },
+    [currentPlayer, syncFromStorage]
+  );
+
   // Ações do Modo Professor
   const handleResetPlayerProgress = async (playerId) => {
     await storageService.resetPlayerProgress(playerId);
@@ -192,7 +222,10 @@ export default function App() {
     activeTab === 'ranking' ||
       activeTab === 'arena' ||
       activeTab === 'digitacao' ||
-      activeTab === 'montepc'
+      activeTab === 'montepc' ||
+      activeTab === 'detetive' ||
+      activeTab === 'mouse' ||
+      activeTab === 'robologico'
       ? 'informatica'
       : activeTab
   );
@@ -273,6 +306,24 @@ export default function App() {
                   setActiveStage(null);
                   setActiveTab('ranking');
                 }}
+              />
+            ) : activeTab === 'robologico' ? (
+              <LogicRobotView
+                currentPlayer={currentPlayer}
+                onSaveRobotResult={handleSaveRobotResult}
+                onExit={() => setActiveTab('informatica')}
+              />
+            ) : activeTab === 'mouse' ? (
+              <MouseAcademyView
+                currentPlayer={currentPlayer}
+                onSaveMouseResult={handleSaveMouseResult}
+                onExit={() => setActiveTab('informatica')}
+              />
+            ) : activeTab === 'detetive' ? (
+              <ScamDetectiveView
+                currentPlayer={currentPlayer}
+                onSaveDetectiveResult={handleSaveDetectiveResult}
+                onExit={() => setActiveTab('informatica')}
               />
             ) : activeTab === 'montepc' ? (
               <BuildPCGameView

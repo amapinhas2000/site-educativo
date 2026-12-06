@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trophy, Sparkles, Radio, Zap, Keyboard, Cpu } from 'lucide-react';
+import { Trophy, Sparkles, Radio, Zap, Keyboard, Cpu, ShieldAlert, MousePointer2, Bot } from 'lucide-react';
 import { WORLDS } from '../data';
 import { PowerStar } from './N64Art';
 import { soundEngine } from '../utils/soundEngine';
@@ -55,6 +55,60 @@ export function WorldNav({ activeTab, onSelectTab, onStartLightning, playerProgr
           >
             <Cpu className="w-3.5 h-3.5 text-[#0038A8]" />
             <span>MONTE SEU PC</span>
+          </button>
+
+          {/* Detetive de Golpes 64 */}
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playTab();
+              onSelectTab('detetive');
+            }}
+            className={`btn-n64 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-arcade ${
+              activeTab === 'detetive'
+                ? 'btn-n64-red ring-3 ring-[#FFD700]'
+                : 'btn-n64-white ring-2 ring-[#FB7185]/80'
+            }`}
+            title="Jogo prático de segurança digital: investigue e identifique golpes"
+          >
+            <ShieldAlert className="w-3.5 h-3.5 text-[#E60012]" />
+            <span>DETETIVE DE GOLPES</span>
+          </button>
+
+          {/* Academia do Mouse 64 */}
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playTab();
+              onSelectTab('mouse');
+            }}
+            className={`btn-n64 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-arcade ${
+              activeTab === 'mouse'
+                ? 'btn-n64-blue ring-3 ring-[#FFD700]'
+                : 'btn-n64-white ring-2 ring-[#60A5FA]/80'
+            }`}
+            title="Treino prático de clique, clique duplo, botão direito, arrastar e rolagem"
+          >
+            <MousePointer2 className="w-3.5 h-3.5 text-[#0038A8]" />
+            <span>ACADEMIA DO MOUSE</span>
+          </button>
+
+          {/* Robô Lógico 64 */}
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playTab();
+              onSelectTab('robologico');
+            }}
+            className={`btn-n64 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-arcade ${
+              activeTab === 'robologico'
+                ? 'btn-n64-purple ring-3 ring-[#FFD700]'
+                : 'btn-n64-white ring-2 ring-[#C084FC]/80'
+            }`}
+            title="Jogo de lógica de programação em blocos"
+          >
+            <Bot className="w-3.5 h-3.5 text-[#7C3AED]" />
+            <span>ROBÔ LÓGICO</span>
           </button>
 
           {/* Desafio Relâmpago 2x XP */}
