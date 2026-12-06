@@ -107,18 +107,16 @@ export const TYPING_LEVELS = [
       ],
     },
     words: [
-      'fff jjj',
-      'ddd kkk',
-      'sss lll',
-      'aaa ççç',
+      'fj jf fjj jff',
       'asdf jklç',
-      'fala',
-      'sala',
-      'fada',
-      'cada',
-      'lado',
-      'faca',
-      'dado',
+      'fala sala cada',
+      'tela rede casa',
+      'mouse pasta site',
+      'cabo nuvem jogo',
+      'teclado monitor',
+      'código lógica',
+      'computação memória',
+      'Eu domino o teclado',
     ],
   },
   {
@@ -297,5 +295,13 @@ export function buildTypingQueue(levelId) {
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
 
-  return level.isInfinite ? pool : pool.slice(0, level.targetCount);
+  if (level.isInfinite) {
+    // No modo infinito, ordena gradualmente das palavras mais curtas para frases mais longas
+    return pool.sort((a, b) => a.length - b.length + (Math.random() * 6 - 3));
+  }
+
+  // Nos níveis reais, sorteia e organiza em dificuldade crescente (mais curtas -> mais longas)
+  return pool
+    .slice(0, level.targetCount)
+    .sort((a, b) => a.length - b.length);
 }
