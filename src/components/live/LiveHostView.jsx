@@ -81,6 +81,8 @@ export function LiveHostView({ onExit }) {
   const [copiedPin, setCopiedPin] = useState(false);
   const [countdownNum, setCountdownNum] = useState(3);
   const [timeLeft, setTimeLeft] = useState(20);
+  // Estágio de suspense do Pódio Final: 0=tambores, 1=3º Bronze, 2=2º Prata, 3=suspense 1º, 4=1º CAMPEÃO!
+  const [podiumStep, setPodiumStep] = useState(0);
 
   const botTimersRef = useRef([]);
 
@@ -243,11 +245,43 @@ export function LiveHostView({ onExit }) {
     return undefined;
   }, [room]);
 
-  // Som de vitória ao entrar no Pódio Final
+  // Cerimônia dramática de revelação do Pódio Final (3º -> 2º -> Suspense -> 1º CAMPEÃO!)
   useEffect(() => {
-    if (room?.status === 'podium') {
+    if (room?.status !== 'podium') return undefined;
+
+    soundEngine.playDrumroll(1.3);
+    const t1 = setTimeout(() => {
+      setPodiumStep(1); // 3º lugar (Bronze)
+      soundEngine.playStar(0);
+    }, 1450);
+
+    const t2 = setTimeout(() => {
+      soundEngine.playDrumroll(0.95);
+    }, 2350);
+
+    const t3 = setTimeout(() => {
+      setPodiumStep(2); // 2º lugar (Prata)
+      soundEngine.playStar(1);
+    }, 3350);
+
+    const t4 = setTimeout(() => {
+      setPodiumStep(3); // Suspense máximo para o Campeão!
+      soundEngine.playDrumroll(1.45);
+    }, 4350);
+
+    const t5 = setTimeout(() => {
+      setPodiumStep(4); // 1º LUGAR — CAMPEÃO + Confete + Fanfarra!
       soundEngine.playVictory();
-    }
+      setTimeout(() => soundEngine.playLevelUp(), 850);
+    }, 5900);
+
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+      clearTimeout(t4);
+      clearTimeout(t5);
+    };
   }, [room?.status]);
 
   // === HANDLERS DE CONFIGURAÇÃO ===
@@ -1059,6 +1093,7 @@ export function LiveHostView({ onExit }) {
               type="button"
               onClick={async () => {
                 soundEngine.playTab();
+                setPodiumStep(0);
                 const updated = await liveArenaService.showLeaderboard(room.pin);
                 if (updated) setRoom(updated);
               }}
@@ -1144,161 +1179,351 @@ export function LiveHostView({ onExit }) {
   }
 
   // =========================================================================
-  // 6. PLACAR INTERMEDIÁRIO (TOP 5 COM VARIAÇÃO DE POSIÇÃO)
+  // 6. PLACAR INTERMEDIÁRIO (NAS ÚLTIMAS 3 RODADAS MOSTRA O PÓDIO DE VERDADE!)
   // =========================================================================
   if (room.status === 'leaderboard') {
     const top5 = participants.slice(0, 5);
     const maxScore = Math.max(100, top5[0]?.score || 100);
+    const remainingQuestions = room.questions.length - (room.currentQuestionIndex + 1);
+    const isFinalStretch = remainingQuestions <= 3;
+
+    const lbTop1 = top5[0] || null;
+    const lbTop2 = top5[1] || null;
+    const lbTop3 = top5[2] || null;
+    const chasers = top5.slice(3);
+    const gap1to2 = lbTop1 && lbTop2 ? Math.max(0, lbTop1.score - lbTop2.score) : 0;
+
+    const renderMidPodiumSlot = (player, place) => {
+      const cfg = {
+        1: {
+          order: 'order-1 sm:order-2',
+          h: 'h-34 sm:h-40',
+          bg: 'from-[#FFF066] via-[#FFD700] to-[#D97706]',
+          label: '1º OURO',
+          size: 72,
+        },
+        2: {
+          order: 'order-2 sm:order-1',
+          h: 'h-26 sm:h-30',
+          bg: 'from-[#F1F5F9] via-[#CBD5E1] to-[#94A3B8]',
+          label: '2º PRATA',
+          size: 60,
+        },
+        3: {
+          order: 'order-3 sm:order-3',
+          h: 'h-22 sm:h-24',
+          bg: 'from-[#FDBA74] via-[#EA580C] to-[#9A3412]',
+          label: '3º BRONZE',
+          size: 56,
+        },
+      }[place];
+
+      if (!player) return <div className={cfg.order} />;
+
+      const prevRank = room.previousRanks?.[player.id];
+      const delta = prevRank ? prevRank - place : 0;
+
+      return (
+        <div className={`${cfg.order} flex flex-col items-center justify-end animate-podium-rise`}>
+          {place === 1 && (
+            <Crown className="w-9 h-9 text-[#FFD700] fill-[#FFD700] mb-1 animate-bounce-gentle" />
+          )}
+          <div className="relative mb-1.5">
+            <RetroAvatar avatarId={player.avatarId} size={cfg.size} />
+            {prevRank && delta !== 0 && (
+              <span
+                className={`absolute -top-2 -right-3 px-1.5 py-0.5 rounded-full text-[10px] font-black border-2 border-[#0C1530] ${
+                  delta > 0 ? 'bg-[#00A859] text-white' : 'bg-[#E60012] text-white'
+                }`}
+              >
+                {delta > 0 ? `▲+${delta}` : `▼${delta}`}
+              </span>
+            )}
+          </div>
+          <div className="font-arcade text-sm sm:text-base text-white text-n64-sm-shadow truncate max-w-[140px]">
+            {player.username}
+          </div>
+          <div className="font-pixel text-xs text-[#FFD700] mb-1.5 flex items-center gap-1">
+            <span>{player.score}</span>
+            {player.lastRoundPoints > 0 && (
+              <span className="text-[10px] text-[#22E584]">(+{player.lastRoundPoints})</span>
+            )}
+          </div>
+          <div
+            className={`w-full ${cfg.h} rounded-t-2xl border-[3.5px] border-b-0 border-[#0C1530] bg-gradient-to-b ${cfg.bg} flex flex-col items-center justify-center text-[#0C1530] p-2 ${
+              place === 1 ? 'animate-champion-glow' : ''
+            }`}
+          >
+            <span className="font-arcade text-xl sm:text-2xl">{place}º</span>
+            <span className="text-[10px] font-black">{cfg.label}</span>
+            {player.streak >= 2 && (
+              <span className="mt-1 inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#FF6B00] text-white text-[10px] font-black border border-[#0C1530]">
+                <Flame className="w-3 h-3 fill-[#FFD700]" />
+                {player.streak}x
+              </span>
+            )}
+          </div>
+        </div>
+      );
+    };
 
     return (
       <section className="max-w-4xl mx-auto px-3 sm:px-5 pb-10">
-        <div className="card-n64-dark text-white p-6 sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div className="card-n64-dark text-white p-5 sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
             <div>
-              <span className="px-3 py-1 rounded-full bg-[#FFD700] text-[#0C1530] font-black text-xs border-2 border-[#0C1530]">
-                🏆 PLACAR INTERMEDIÁRIO
-              </span>
+              {isFinalStretch ? (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E60012] text-white font-black text-xs border-2 border-[#FFD700] animate-pulse">
+                  <Flame className="w-4 h-4 fill-[#FFD700] text-[#FFD700]" />
+                  <span>
+                    RETA FINAL!{' '}
+                    {remainingQuestions === 1
+                      ? 'ÚLTIMA PERGUNTA DECISIVA!'
+                      : `FALTAM SÓ ${remainingQuestions} PERGUNTAS!`}
+                  </span>
+                </span>
+              ) : (
+                <span className="px-3 py-1 rounded-full bg-[#FFD700] text-[#0C1530] font-black text-xs border-2 border-[#0C1530]">
+                  🏆 PLACAR INTERMEDIÁRIO
+                </span>
+              )}
               <h2 className="font-arcade text-2xl sm:text-3xl text-[#FFD700] text-n64-shadow mt-2">
-                TOP 5 DA ARENA
+                {isFinalStretch ? 'DISPUTA PELO PÓDIO!' : 'TOP 5 DA ARENA'}
               </h2>
+              {isFinalStretch && lbTop1 && lbTop2 && (
+                <p className="text-xs sm:text-sm font-bold text-[#38BDF8] mt-0.5">
+                  ⚡ Diferença entre 1º e 2º lugar: apenas <strong>{gap1to2} pontos</strong> — tudo pode virar!
+                </p>
+              )}
             </div>
 
             <button
               type="button"
               onClick={async () => {
                 setCountdownNum(3);
+                setPodiumStep(0);
                 soundEngine.playTick();
                 const updated = await liveArenaService.advanceToNextQuestion(room.pin);
                 if (updated) setRoom(updated);
               }}
               className="btn-n64 btn-n64-green px-6 py-3 font-arcade text-sm sm:text-base"
             >
-              <span>PRÓXIMA PERGUNTA</span>
+              <span>
+                {remainingQuestions === 1 ? 'ÚLTIMA PERGUNTA! 🔥' : 'PRÓXIMA PERGUNTA'}
+              </span>
               <ArrowRight className="w-5 h-5" />
             </button>
           </div>
 
-          <div className="space-y-3">
-            {top5.map((p, idx) => {
-              const rank = idx + 1;
-              const prevRank = room.previousRanks?.[p.id];
-              const delta = prevRank ? prevRank - rank : 0;
-              const barPct = Math.round((p.score / maxScore) * 100);
+          {isFinalStretch ? (
+            <>
+              {/* Pódio de Verdade nas últimas 3 rodadas! */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end max-w-2xl mx-auto pt-6 border-b-[4px] border-[#FFD700] mb-5">
+                {renderMidPodiumSlot(lbTop2, 2)}
+                {renderMidPodiumSlot(lbTop1, 1)}
+                {renderMidPodiumSlot(lbTop3, 3)}
+              </div>
 
-              return (
-                <div
-                  key={p.id}
-                  className={`flex items-center gap-3 p-3.5 rounded-2xl border-[3px] border-[#0C1530] ${
-                    rank === 1
-                      ? 'bg-gradient-to-r from-[#FFD700] to-[#F59E0B] text-[#0C1530]'
-                      : 'bg-[#1A2F6E] text-white'
-                  }`}
-                >
-                  <span className="w-10 h-10 rounded-xl bg-[#0C1530] text-[#FFD700] font-arcade text-base flex items-center justify-center shrink-0">
-                    {rank}º
-                  </span>
-                  <RetroAvatar avatarId={p.avatarId} size={44} />
+              {/* 4º e 5º na cola do pódio */}
+              {chasers.length > 0 && (
+                <div className="space-y-2 max-w-2xl mx-auto">
+                  <div className="text-[11px] font-black uppercase text-white/70 text-center">
+                    🔥 Na cola do Pódio:
+                  </div>
+                  {chasers.map((p, idx) => {
+                    const rank = idx + 4;
+                    const gapToPodium = lbTop3 ? Math.max(0, lbTop3.score - p.score) : 0;
+                    return (
+                      <div
+                        key={p.id}
+                        className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl bg-[#1A2F6E] border-2 border-[#0C1530]"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="w-8 h-8 rounded-lg bg-[#0C1530] text-[#FFD700] font-arcade text-sm flex items-center justify-center shrink-0">
+                            {rank}º
+                          </span>
+                          <RetroAvatar avatarId={p.avatarId} size={36} />
+                          <span className="font-arcade text-sm truncate">{p.username}</span>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <span className="font-pixel text-xs text-[#FFD700]">{p.score} pts</span>
+                          {gapToPodium > 0 && (
+                            <div className="text-[10px] font-bold text-[#38BDF8]">
+                              -{gapToPodium} pts do pódio
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="space-y-3">
+              {top5.map((p, idx) => {
+                const rank = idx + 1;
+                const prevRank = room.previousRanks?.[p.id];
+                const delta = prevRank ? prevRank - rank : 0;
+                const barPct = Math.round((p.score / maxScore) * 100);
 
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-arcade text-sm sm:text-base truncate">
-                        {p.username}
-                      </span>
-                      {p.streak >= 2 && (
-                        <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#FF6B00] text-white text-[10px] font-black border border-[#0C1530]">
-                          <Flame className="w-3 h-3 fill-[#FFD700]" />
-                          {p.streak}x
+                return (
+                  <div
+                    key={p.id}
+                    className={`flex items-center gap-3 p-3.5 rounded-2xl border-[3px] border-[#0C1530] ${
+                      rank === 1
+                        ? 'bg-gradient-to-r from-[#FFD700] to-[#F59E0B] text-[#0C1530]'
+                        : 'bg-[#1A2F6E] text-white'
+                    }`}
+                  >
+                    <span className="w-10 h-10 rounded-xl bg-[#0C1530] text-[#FFD700] font-arcade text-base flex items-center justify-center shrink-0">
+                      {rank}º
+                    </span>
+                    <RetroAvatar avatarId={p.avatarId} size={44} />
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-arcade text-sm sm:text-base truncate">
+                          {p.username}
                         </span>
-                      )}
-                      {prevRank && delta !== 0 && (
-                        <span
-                          className={`px-1.5 py-0.5 rounded text-[10px] font-black ${
-                            delta > 0
-                              ? 'bg-[#00A859] text-white'
-                              : 'bg-[#E60012] text-white'
+                        {p.streak >= 2 && (
+                          <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#FF6B00] text-white text-[10px] font-black border border-[#0C1530]">
+                            <Flame className="w-3 h-3 fill-[#FFD700]" />
+                            {p.streak}x
+                          </span>
+                        )}
+                        {prevRank && delta !== 0 && (
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-black ${
+                              delta > 0
+                                ? 'bg-[#00A859] text-white'
+                                : 'bg-[#E60012] text-white'
+                            }`}
+                          >
+                            {delta > 0 ? `▲ +${delta}` : `▼ ${delta}`}
+                          </span>
+                        )}
+                      </div>
+                      <div className="n64-progress-track h-2.5 mt-1.5">
+                        <div
+                          className="n64-progress-fill bg-gradient-to-r from-[#38BDF8] to-[#22E584]"
+                          style={{ width: `${Math.max(8, barPct)}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <div className="font-pixel text-sm sm:text-base">{p.score}</div>
+                      {p.lastRoundPoints > 0 && (
+                        <div
+                          className={`text-[11px] font-black ${
+                            rank === 1 ? 'text-[#065F46]' : 'text-[#22E584]'
                           }`}
                         >
-                          {delta > 0 ? `▲ +${delta}` : `▼ ${delta}`}
-                        </span>
+                          +{p.lastRoundPoints}
+                        </div>
                       )}
                     </div>
-                    <div className="n64-progress-track h-2.5 mt-1.5">
-                      <div
-                        className="n64-progress-fill bg-gradient-to-r from-[#38BDF8] to-[#22E584]"
-                        style={{ width: `${Math.max(8, barPct)}%` }}
-                      />
-                    </div>
                   </div>
-
-                  <div className="text-right shrink-0">
-                    <div className="font-pixel text-sm sm:text-base">{p.score}</div>
-                    {p.lastRoundPoints > 0 && (
-                      <div
-                        className={`text-[11px] font-black ${
-                          rank === 1 ? 'text-[#065F46]' : 'text-[#22E584]'
-                        }`}
-                      >
-                        +{p.lastRoundPoints}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </section>
     );
   }
 
   // =========================================================================
-  // 7. PÓDIO FINAL ANIMADO (1º OURO, 2º PRATA, 3º BRONZE)
+  // 7. PÓDIO FINAL COM SUSPENSE (3º BRONZE -> 2º PRATA -> 1º OURO CAMPEÃO!)
   // =========================================================================
   const top1 = participants[0] || null;
   const top2 = participants[1] || null;
   const top3 = participants[2] || null;
 
+  const isPlaceRevealed = (place) => {
+    if (place === 3) return podiumStep >= 1;
+    if (place === 2) return podiumStep >= 2;
+    if (place === 1) return podiumStep >= 4;
+    return false;
+  };
+
   const renderPodium = (player, place) => {
     const cfg = {
       1: {
         order: 'order-1 sm:order-2',
-        h: 'h-40 sm:h-48',
+        h: 'h-44 sm:h-52',
         bg: 'from-[#FFF066] via-[#FFD700] to-[#D97706]',
         label: '1º OURO',
-        size: 80,
+        size: 86,
       },
       2: {
         order: 'order-2 sm:order-1',
-        h: 'h-30 sm:h-36',
+        h: 'h-32 sm:h-38',
         bg: 'from-[#F1F5F9] via-[#CBD5E1] to-[#94A3B8]',
         label: '2º PRATA',
-        size: 66,
+        size: 68,
       },
       3: {
         order: 'order-3 sm:order-3',
-        h: 'h-24 sm:h-30',
+        h: 'h-26 sm:h-30',
         bg: 'from-[#FDBA74] via-[#EA580C] to-[#9A3412]',
         label: '3º BRONZE',
-        size: 60,
+        size: 62,
       },
     }[place];
 
     if (!player) return <div className={cfg.order} />;
 
+    const revealed = isPlaceRevealed(place);
+    const waitingChampion = place === 1 && podiumStep === 3;
+
+    if (!revealed) {
+      return (
+        <div className={`${cfg.order} flex flex-col items-center justify-end`}>
+          <div
+            className={`w-16 h-16 rounded-2xl border-[3px] border-dashed flex items-center justify-center font-arcade text-2xl mb-3 ${
+              waitingChampion
+                ? 'border-[#FFD700] bg-[#FFD700]/20 text-[#FFD700] animate-bounce'
+                : 'border-white/30 bg-white/5 text-white/40'
+            }`}
+          >
+            {waitingChampion ? '👑' : '?'}
+          </div>
+          <div
+            className={`w-full ${cfg.h} rounded-t-2xl border-[3.5px] border-b-0 border-[#0C1530] bg-white/10 flex flex-col items-center justify-center p-2 ${
+              waitingChampion ? 'ring-4 ring-[#FFD700] animate-pulse' : 'opacity-50'
+            }`}
+          >
+            <span className="font-arcade text-xl text-white/70">{place}º</span>
+            <span className="text-[10px] font-black text-[#FFD700]">
+              {waitingChampion ? 'RUFEM OS TAMBORES!' : 'AGUARDE...'}
+            </span>
+          </div>
+        </div>
+      );
+    }
+
     return (
-      <div className={`${cfg.order} flex flex-col items-center justify-end animate-star-pop`}>
+      <div className={`${cfg.order} flex flex-col items-center justify-end animate-podium-rise`}>
         {place === 1 && (
-          <Crown className="w-11 h-11 text-[#FFD700] fill-[#FFD700] mb-1 animate-bounce-gentle" />
+          <Crown className="w-12 h-12 text-[#FFD700] fill-[#FFD700] mb-1.5 animate-bounce-gentle drop-shadow-[0_4px_0_#0C1530]" />
         )}
-        <RetroAvatar avatarId={player.avatarId} size={cfg.size} className="mb-2" />
-        <div className="font-arcade text-base text-white text-n64-sm-shadow truncate max-w-[150px]">
+        <RetroAvatar
+          avatarId={player.avatarId}
+          size={cfg.size}
+          className={`mb-2 ${place === 1 ? 'ring-4 ring-[#FFD700]' : ''}`}
+        />
+        <div className="font-arcade text-base sm:text-lg text-white text-n64-sm-shadow truncate max-w-[155px]">
           {player.username}
         </div>
         <div className="font-pixel text-xs text-[#FFD700] mb-2">{player.score} pts</div>
         <div
-          className={`w-full ${cfg.h} rounded-t-2xl border-[3.5px] border-b-0 border-[#0C1530] bg-gradient-to-b ${cfg.bg} flex flex-col items-center justify-center text-[#0C1530] p-2`}
+          className={`w-full ${cfg.h} rounded-t-2xl border-[3.5px] border-b-0 border-[#0C1530] bg-gradient-to-b ${cfg.bg} flex flex-col items-center justify-center text-[#0C1530] p-2 ${
+            place === 1 ? 'animate-champion-glow' : ''
+          }`}
         >
-          <span className="font-arcade text-2xl">{place}º</span>
+          <span className="font-arcade text-2xl sm:text-3xl">{place}º</span>
           <span className="text-xs font-black">{cfg.label}</span>
           <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0C1530]/80 text-[#FFD700] text-[11px] font-black">
             <PowerStar size={13} />
@@ -1311,21 +1536,48 @@ export function LiveHostView({ onExit }) {
     );
   };
 
+  const suspenseHeadline =
+    podiumStep === 0
+      ? '🥁 RUFEM OS TAMBORES...'
+      : podiumStep === 1
+      ? '🥉 3º LUGAR REVELADO!'
+      : podiumStep === 2
+      ? '🥈 2º LUGAR REVELADO!'
+      : podiumStep === 3
+      ? '👑 E O GRANDE CAMPEÃO É...'
+      : `🏆 CAMPEÃO: ${top1 ? top1.username.toUpperCase() : 'PÓDIO DOS CAMPEÕES!'}`;
+
   return (
     <section className="max-w-5xl mx-auto px-3 sm:px-5 pb-12">
-      <ConfettiBurst active />
+      <ConfettiBurst active={podiumStep >= 4} />
 
-      <div className="card-n64-dark text-white p-6 sm:p-8 text-center">
+      <div className="card-n64-dark text-white p-6 sm:p-8 text-center relative">
+        {podiumStep < 4 && (
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playVictory();
+              setPodiumStep(4);
+            }}
+            className="btn-n64 btn-n64-white px-3 py-1.5 text-[11px] absolute top-4 right-4 opacity-80 hover:opacity-100"
+          >
+            Pular suspense ⏭
+          </button>
+        )}
+
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FFD700] text-[#0C1530] font-black text-xs border-2 border-[#0C1530] mb-3">
           <Trophy className="w-4 h-4" />
           <span>FIM DA PARTIDA • ARENA AO VIVO 64</span>
         </div>
 
-        <h2 className="font-arcade text-3xl sm:text-5xl text-[#FFD700] text-n64-shadow mb-6">
-          PÓDIO DOS CAMPEÕES!
+        <h2
+          key={podiumStep}
+          className="font-arcade text-2xl sm:text-5xl text-[#FFD700] text-n64-shadow mb-4 animate-star-pop"
+        >
+          {suspenseHeadline}
         </h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end max-w-3xl mx-auto pt-4 border-b-[4px] border-[#FFD700] mb-7">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end max-w-3xl mx-auto pt-10 border-b-[4px] border-[#FFD700] mb-7">
           {renderPodium(top2, 2)}
           {renderPodium(top1, 1)}
           {renderPodium(top3, 3)}

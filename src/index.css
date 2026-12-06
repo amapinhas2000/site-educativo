@@ -335,6 +335,38 @@ body {
   animation: map-trail-dash 1.8s linear infinite;
 }
 
+@keyframes podium-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(72px) scale(0.86);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-8px) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-podium-rise {
+  animation: podium-rise 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes champion-glow {
+  0%, 100% {
+    box-shadow: 0 0 24px rgba(255, 215, 0, 0.55), inset 0 4px 0 rgba(255, 255, 255, 0.6);
+  }
+  50% {
+    box-shadow: 0 0 46px rgba(255, 215, 0, 0.95), inset 0 4px 0 rgba(255, 255, 255, 0.85);
+  }
+}
+
+.animate-champion-glow {
+  animation: champion-glow 1.6s ease-in-out infinite;
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 10px;

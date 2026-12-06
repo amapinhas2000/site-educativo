@@ -158,6 +158,22 @@ class RetroSoundEngine {
     });
   }
 
+  /** Rufar de tambores retrô para suspense do Pódio Final */
+  playDrumroll(durationSec = 1.3) {
+    const steps = Math.max(8, Math.floor(durationSec / 0.085));
+    for (let i = 0; i < steps; i += 1) {
+      const progress = i / steps;
+      const freq = 140 + progress * 190 + (i % 2 === 0 ? 18 : -12);
+      const vol = 0.05 + progress * 0.08;
+      this._playTone(freq, 0.065, {
+        type: 'triangle',
+        volume: vol,
+        delay: i * 0.085,
+        endFreq: freq * 0.72,
+      });
+    }
+  }
+
   /** Tick do cronômetro (nos últimos 4 segundos na Arena do Cálculo) */
   playTick() {
     this._playTone(880, 0.04, { type: 'square', volume: 0.06 });
