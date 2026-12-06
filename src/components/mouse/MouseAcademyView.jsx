@@ -246,6 +246,7 @@ export function MouseAcademyView({ currentPlayer, onSaveMouseResult, onExit }) {
   // Fase 1 — Mira Rápida
   const [targetHits, setTargetHits] = useState(0);
   const [targetPos, setTargetPos] = useState({ x: 50, y: 46 });
+  const [burstPos, setBurstPos] = useState(null);
 
   // Fase 2 — Caçador de Baús
   const [openedChests, setOpenedChests] = useState([]);
@@ -263,11 +264,13 @@ export function MouseAcademyView({ currentPlayer, onSaveMouseResult, onExit }) {
   // Fase 5 — Elevador 64
   const [keyFloors, setKeyFloors] = useState([]); // array of floor numbers (1..16)
   const [foundKeyFloors, setFoundKeyFloors] = useState([]);
+  const [currentFloor, setCurrentFloor] = useState(TOWER_FLOORS_COUNT);
   const towerScrollRef = useRef(null);
 
   const stageRef = useRef(null);
   const mistakesRef = useRef(0);
   const timeLeftRef = useRef(35);
+  const progressCountRef = useRef(0);
 
   const mouseProgress = currentPlayer?.progress?.mouse || {};
   const totalStarsEarned = MOUSE_STAGES.reduce(
@@ -278,11 +281,23 @@ export function MouseAcademyView({ currentPlayer, onSaveMouseResult, onExit }) {
   const currentStage =
     MOUSE_STAGES.find((s) => s.id === stageId) || MOUSE_STAGES[0];
 
+  const currentProgressCount =
+    currentStage.id === 'mouse-1'
+      ? targetHits
+      : currentStage.id === 'mouse-2'
+      ? openedChests.length
+      : currentStage.id === 'mouse-3'
+      ? viruses.filter((v) => v.disarmed).length
+      : currentStage.id === 'mouse-4'
+      ? sortedFileIds.length
+      : foundKeyFloors.length;
+
   useEffect(() => {
     stageRef.current = currentStage;
     mistakesRef.current = mistakes;
     timeLeftRef.current = timeLeft;
-  }, [currentStage, mistakes, timeLeft]);
+    progressCountRef.current = currentProgressCount;
+  }, [currentStage, mistakes, timeLeft, currentProgressCount]);
 
   const completeStage = (passed, finalTimeLeft, finalMistakes, finalProgressCount) => {
     const st = stageRef.current;
@@ -334,7 +349,7 @@ export function MouseAcademyView({ currentPlayer, onSaveMouseResult, onExit }) {
       setTimeLeft((prev) => {
         if (prev <= 1) {
           clearInterval(interval);
-          completeStage(false, 0, mistakesRef.current, 0);
+          completeStage(false, 0, mistakesRef.current, progressCountRef.current);
           return 0;
         }
         return prev - 1;
@@ -362,6 +377,7 @@ export function MouseAcademyView({ currentPlayer, onSaveMouseResult, onExit }) {
     if (st.id === 'mouse-1') {
       setTargetHits(0);
       setTargetPos(randomTargetPos());
+      setBurstPos(null);
     } else if (st.id === 'mouse-2') {
       setOpenedChests([]);
     } else if (st.id === 'mouse-3') {
@@ -387,6 +403,7 @@ export function MouseAcademyView({ currentPlayer, onSaveMouseResult, onExit }) {
       const chosen = shuffleList(candidates).slice(0, 5);
       setKeyFloors(chosen);
       setFoundKeyFloors([]);
+      setCurrentFloor(TOWER_FLOORS_COUNT);
       setTimeout(() => {
         if (towerScrollRef.current) {
           towerScrollRef.current.scrollTop = 0;
@@ -403,6 +420,10 @@ export function MouseAcademyView({ currentPlayer, onSaveMouseResult, onExit }) {
     const nextHits = targetHits + 1;
     soundEngine.playCorrect(nextHits);
     setTargetHits(nextHits);
+    setBurstPos({ x: targetPos.x, y: targetPos.y, id: Date.now() });
+    setTimeout(() => {
+      setBurstPos(null);
+    }, 360);
     setFeedbackMsg(`⭐ Boa mira! (${nextHits}/${currentStage.targetCount})`);
     if (nextHits >= currentStage.targetCount) {
       completeStage(true, timeLeftRef.current, mistakesRef.current, nextHits);
@@ -891,6 +912,15 @@ export function MouseAcademyView({ currentPlayer, onSaveMouseResult, onExit }) {
           >
             <PowerStar size={44} filled />
           </button>
+
+          {burstPos && (
+            <div
+              key={burstPos.id}
+              style={{ left: `${burstPos.x}%`, top: `${burstPos.y}%` }}
+              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-24 h-24 rounded-full border-4 border-[#22E584] bg-[#FFD700]/25 animate-ping"
+              aria-hidden="true"
+            />
+          )}
         </div>
       )}
 
@@ -1121,15 +1151,33 @@ export function MouseAcademyView({ currentPlayer, onSaveMouseResult, onExit }) {
       {/* ---------- FASE 5: ELEVADOR 64 (ROLAGEM / SCROLL) ---------- */}
       {currentStage.id === 'mouse-5' && (
         <div className="panel-n64 bg-[#0C1530] p-3 space-y-2">
-          <div className="flex items-center justify-between text-xs font-extrabold text-sky-200 px-1">
-            <span>⬇️ Use a RODINHA do mouse (ou 2 dedos no touchpad) para descer e subir os 16 andares!</span>
-            <span className="text-[#FFD700]">
-              🔑 {foundKeyFloors.length}/{keyFloors.length} chaves
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-sky-200 px-1">
+            <span>⬇️ Use a RODINHA do mouse (ou 2 dedos no touchpad) para explorar os 16 andares!</span>
+            <div className="flex items-center gap-2">
+              <span className="px-2.5 py-0.5 rounded-lg bg-[#1E3A8A] border border-[#38BDF8] text-white font-arcade text-[11px]">
+                🏢 ANDAR: {currentFloor}º / {TOWER_FLOORS_COUNT}º
+              </span>
+              <span className="text-[#FFD700]">
+                🔑 {foundKeyFloors.length}/{keyFloors.length} chaves
+              </span>
+            </div>
           </div>
 
           <div
             ref={towerScrollRef}
+            onScroll={(e) => {
+              const el = e.currentTarget;
+              const maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
+              const ratio = Math.min(1, Math.max(0, el.scrollTop / maxScroll));
+              const floor = Math.max(
+                1,
+                Math.min(
+                  TOWER_FLOORS_COUNT,
+                  TOWER_FLOORS_COUNT - Math.round(ratio * (TOWER_FLOORS_COUNT - 1))
+                )
+              );
+              setCurrentFloor(floor);
+            }}
             className="h-[340px] sm:h-[370px] overflow-y-auto rounded-xl border-4 border-[#FFD700] bg-gradient-to-b from-[#1E3A8A] via-[#312E81] to-[#0F172A] p-3 space-y-3"
           >
             {Array.from({ length: TOWER_FLOORS_COUNT }, (_, idx) => {

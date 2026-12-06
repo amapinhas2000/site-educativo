@@ -23,7 +23,7 @@ import {
   SCAM_LEVELS,
   getCasesForLevel,
 } from '../../data/scamCasesData';
-import { RetroAvatar, PowerStar } from '../N64Art';
+import { ConfettiBurst, RetroAvatar, PowerStar } from '../N64Art';
 import { soundEngine } from '../../utils/soundEngine';
 
 const MAX_HEARTS = 3;
@@ -443,6 +443,8 @@ export function ScamDetectiveView({ currentPlayer, onSaveDetectiveResult, onExit
   // Estado do caso atual
   const [markedIds, setMarkedIds] = useState([]);
   const [verdict, setVerdict] = useState(null); // null | { stampedScam: boolean, isCorrect: boolean, pointsEarned: number, cluesFound: number, totalClues: number }
+  const [showManual, setShowManual] = useState(false);
+  const [shaking, setShaking] = useState(false);
 
   // Estado da rodada
   const [hearts, setHearts] = useState(MAX_HEARTS);
@@ -471,6 +473,8 @@ export function ScamDetectiveView({ currentPlayer, onSaveDetectiveResult, onExit
     setCaseIndex(0);
     setMarkedIds([]);
     setVerdict(null);
+    setShowManual(false);
+    setShaking(false);
     setHearts(MAX_HEARTS);
     setStreak(0);
     setMaxStreak(0);
@@ -516,6 +520,8 @@ export function ScamDetectiveView({ currentPlayer, onSaveDetectiveResult, onExit
       soundEngine.playWrong();
       setStreak(0);
       setHearts((prev) => Math.max(0, prev - 1));
+      setShaking(true);
+      setTimeout(() => setShaking(false), 460);
     }
 
     setVerdict({
@@ -740,6 +746,7 @@ export function ScamDetectiveView({ currentPlayer, onSaveDetectiveResult, onExit
 
     return (
       <section className="max-w-3xl mx-auto px-3 sm:px-5 pb-10">
+        <ConfettiBurst active={Boolean(lastResultSummary.passed)} />
         <div className="panel-n64 bg-white overflow-hidden">
           <div
             className={`p-5 text-center border-b-4 border-[#0C1530] text-white ${
@@ -911,7 +918,7 @@ export function ScamDetectiveView({ currentPlayer, onSaveDetectiveResult, onExit
         </div>
       </div>
 
-      {/* Instrução em 2 passos */}
+      {/* Instrução em 2 passos + botão Manual */}
       <div className="panel-n64 bg-[#FFFDF4] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Search className="w-4 h-4 text-[#0038A8] shrink-0" />
@@ -921,15 +928,48 @@ export function ScamDetectiveView({ currentPlayer, onSaveDetectiveResult, onExit
               : 'Passo 1: Clique nos trechos suspeitos com a lupa (vale bônus!). Passo 2: Bata o carimbo!'}
           </span>
         </div>
-        {!verdict && (
-          <span className="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] border-2 border-[#F59E0B] text-[#92400E] text-xs font-black">
-            🔍 Marcadas: {markedIds.length}
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {!verdict && (
+            <span className="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] border-2 border-[#F59E0B] text-[#92400E] text-xs font-black">
+              🔍 Marcadas: {markedIds.length}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playClick();
+              setShowManual((prev) => !prev);
+            }}
+            className="btn-n64 btn-n64-blue px-2.5 py-1 text-[11px] font-arcade"
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            {showManual ? 'FECHAR MANUAL' : 'VER MANUAL'}
+          </button>
+        </div>
       </div>
 
+      {showManual && (
+        <div className="panel-n64 bg-[#FFFDF4] p-3 border-3 border-[#0038A8]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            {DETECTIVE_MANUAL_RULES.map((rule) => (
+              <div
+                key={rule.id}
+                className="rounded-xl border-2 border-[#0C1530] bg-white p-2.5 text-xs"
+              >
+                <div className="font-extrabold text-[#0C1530]">
+                  {rule.emoji} {rule.title}
+                </div>
+                <p className="text-[11px] font-semibold text-slate-600 mt-0.5 leading-snug">
+                  {rule.text}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Título do caso + Tela Simulada */}
-      <div className="relative">
+      <div className={`relative ${shaking ? 'animate-shake' : ''}`}>
         <div className="mb-1.5 px-1 flex items-center justify-between">
           <span className="font-arcade text-xs sm:text-sm text-[#FFD700] text-n64-sm-shadow">
             📁 {currentCase.title}

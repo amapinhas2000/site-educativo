@@ -20,7 +20,7 @@ import {
   LOGIC_ROBOT_LEVELS,
   compileProgram,
 } from '../../data/logicRobotLevels';
-import { PowerStar } from '../N64Art';
+import { ConfettiBurst, PowerStar } from '../N64Art';
 import { soundEngine } from '../../utils/soundEngine';
 
 const COMMAND_META = {
@@ -163,6 +163,7 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
   const [blocks, setBlocks] = useState([]);
   // Estado visual do robô no tabuleiro
   const [robot, setRobot] = useState({ r: 2, c: 0, dir: 1 });
+  const [visitedCells, setVisitedCells] = useState(['2-0']);
   const [execState, setExecState] = useState('idle'); // 'idle' | 'running' | 'stepping' | 'won' | 'bug'
   const [activeBlockIndex, setActiveBlockIndex] = useState(null);
   const [activeRepeatIndex, setActiveRepeatIndex] = useState(null);
@@ -200,6 +201,7 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
   const resetRobotToStart = (lvl = currentLevel) => {
     clearRunTimer();
     setRobot({ ...lvl.start });
+    setVisitedCells([`${lvl.start.r}-${lvl.start.c}`]);
     setExecState('idle');
     setActiveBlockIndex(null);
     setActiveRepeatIndex(null);
@@ -360,6 +362,7 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
     clearRunTimer();
     const startPos = { ...currentLevel.start };
     setRobot(startPos);
+    setVisitedCells([`${startPos.r}-${startPos.c}`]);
     setExecState('running');
     setBugBlockIndex(null);
     setWinSummary(null);
@@ -386,6 +389,10 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
       const res = simulateOneStep(currentPos, step, currentLevel);
       currentPos = res.nextPos;
       setRobot(currentPos);
+      setVisitedCells((prev) => {
+        const key = `${currentPos.r}-${currentPos.c}`;
+        return prev.includes(key) ? prev : [...prev, key];
+      });
       setStatusMessage(res.message);
 
       if (res.outcome === 'bug') {
@@ -437,6 +444,7 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
       pos = { ...currentLevel.start };
       setCompiledSteps(stepsToUse);
       setRobot(pos);
+      setVisitedCells([`${pos.r}-${pos.c}`]);
       setBugBlockIndex(null);
       setWinSummary(null);
       setExecState('stepping');
@@ -457,6 +465,10 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
 
     const res = simulateOneStep(pos, step, currentLevel);
     setRobot(res.nextPos);
+    setVisitedCells((prev) => {
+      const key = `${res.nextPos.r}-${res.nextPos.c}`;
+      return prev.includes(key) ? prev : [...prev, key];
+    });
     setStatusMessage(`Passo ${cursor + 1}/${stepsToUse.length}: ${res.message}`);
 
     if (res.outcome === 'bug') {
@@ -629,6 +641,7 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
 
   return (
     <section className="max-w-6xl mx-auto px-3 sm:px-5 pb-8 space-y-3">
+      <ConfettiBurst active={execState === 'won'} />
       {/* Barra superior da fase */}
       <div className="panel-n64 bg-[#0C1530] text-white px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -706,6 +719,7 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
               const isGoal = currentLevel.goal.r === r && currentLevel.goal.c === c;
               const isWall = currentLevel.walls.some((w) => w.r === r && w.c === c);
               const isVirus = currentLevel.viruses.some((v) => v.r === r && v.c === c);
+              const isVisited = visitedCells.includes(`${r}-${c}`);
 
               return (
                 <div
@@ -717,9 +731,17 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
                       ? 'bg-[#3B0764]/80 border-[#A855F7]'
                       : isGoal
                       ? 'bg-[#FEF3C7]/20 border-[#FFD700]'
+                      : isVisited
+                      ? 'bg-[#1E3A8A]/70 border-[#38BDF8]/70'
                       : 'bg-[#1E293B] border-[#334155]'
                   }`}
                 >
+                  {isVisited && !isRobot && !isGoal && !isWall && !isVirus && (
+                    <span
+                      className="w-2.5 h-2.5 rounded-full bg-[#38BDF8] shadow-[0_0_8px_#38BDF8]"
+                      aria-hidden="true"
+                    />
+                  )}
                   {isWall && <WallBlockSVG />}
                   {isVirus && !isRobot && <HazardVirusSVG />}
                   {isGoal && !isRobot && (
@@ -847,27 +869,50 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
                   const isRunningThis =
                     activeBlockIndex === idx || activeRepeatIndex === idx;
                   const isBugThis = bugBlockIndex === idx;
+                  const isRepeat = block.type === 'repeat2' || block.type === 'repeat3';
+                  const nextBlock = blocks[idx + 1];
+                  const prevBlock = blocks[idx - 1];
+                  const connectsToNext =
+                    isRepeat &&
+                    nextBlock &&
+                    nextBlock.type !== 'repeat2' &&
+                    nextBlock.type !== 'repeat3';
+                  const repeatedByPrev =
+                    !isRepeat &&
+                    prevBlock &&
+                    (prevBlock.type === 'repeat2' || prevBlock.type === 'repeat3');
 
                   return (
-                    <button
-                      key={block.id}
-                      type="button"
-                      disabled={execState === 'running'}
-                      onClick={() => removeBlockAt(idx)}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border-2 text-xs font-extrabold transition-all ${
-                        meta.chipClass
-                      } ${
-                        isBugThis
-                          ? 'ring-4 ring-[#E60012] scale-105 bg-[#E60012] text-white'
-                          : isRunningThis
-                          ? 'ring-4 ring-[#FFD700] scale-105 shadow-md'
-                          : 'hover:opacity-85 cursor-pointer'
-                      }`}
-                    >
-                      <span className="opacity-75 text-[10px]">{idx + 1}.</span>
-                      <span>{meta.short}</span>
-                      {isBugThis && <span className="ml-0.5 text-[10px]">🐞</span>}
-                    </button>
+                    <React.Fragment key={block.id}>
+                      <button
+                        type="button"
+                        disabled={execState === 'running'}
+                        onClick={() => removeBlockAt(idx)}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border-2 text-xs font-extrabold transition-all ${
+                          meta.chipClass
+                        } ${
+                          repeatedByPrev ? 'ring-2 ring-[#9333EA]' : ''
+                        } ${
+                          isBugThis
+                            ? 'ring-4 ring-[#E60012] scale-105 bg-[#E60012] text-white'
+                            : isRunningThis
+                            ? 'ring-4 ring-[#FFD700] scale-105 shadow-md'
+                            : 'hover:opacity-85 cursor-pointer'
+                        }`}
+                      >
+                        <span className="opacity-75 text-[10px]">{idx + 1}.</span>
+                        <span>{meta.short}</span>
+                        {isBugThis && <span className="ml-0.5 text-[10px]">🐞</span>}
+                      </button>
+                      {connectsToNext && (
+                        <span
+                          className="self-center text-xs font-black text-[#7C3AED] -mx-0.5 select-none"
+                          aria-hidden="true"
+                        >
+                          ➔
+                        </span>
+                      )}
+                    </React.Fragment>
                   );
                 })
               )}

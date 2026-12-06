@@ -264,6 +264,38 @@ export function StageGameEngine({
     setVisibleStars(0);
   };
 
+  // Atalhos de teclado: 1-4 ou A-D para responder, Enter para avançar
+  useEffect(() => {
+    if (finishedResult || !currentQuestion) return undefined;
+
+    const handleKeyDown = (e) => {
+      const tag = e.target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+      if (answered) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleNextQuestion();
+        }
+        return;
+      }
+
+      const key = e.key.toUpperCase();
+      const map = { '1': 0, '2': 1, '3': 2, '4': 3, A: 0, B: 1, C: 2, D: 3 };
+      if (key in map) {
+        const optionIdx = map[key];
+        if (optionIdx < (currentQuestion.options?.length || 0)) {
+          e.preventDefault();
+          handleSelectOption(optionIdx);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answered, finishedResult, currentIndex, currentQuestion]);
+
   // ======= TELA DE VITÓRIA / DERROTA =======
   if (finishedResult) {
     const maxStageNum = world.stages?.length || 5;
@@ -666,6 +698,13 @@ export function StageGameEngine({
               </button>
             );
           })}
+        </div>
+
+        {/* Dica discreta de atalhos de teclado */}
+        <div className="mt-3 text-center text-[11px] font-bold text-slate-500 hidden sm:block">
+          ⌨️ Atalhos: teclas <span className="font-mono font-extrabold text-[#0C1530]">1–4</span> ou{' '}
+          <span className="font-mono font-extrabold text-[#0C1530]">A–D</span> para responder •{' '}
+          <span className="font-mono font-extrabold text-[#0C1530]">Enter</span> para avançar
         </div>
 
         {/* Banner de Feedback e Explicação */}

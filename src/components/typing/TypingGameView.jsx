@@ -88,10 +88,25 @@ export function TypingGameView({
   const [avatarAction, setAvatarAction] = useState('idle'); // 'idle' | 'attack' | 'hurt'
   const [damageBanner, setDamageBanner] = useState(false);
   const [resultData, setResultData] = useState(null);
+  const [liveWpm, setLiveWpm] = useState(0);
 
   const inputRef = useRef(null);
   const startedAtRef = useRef(0);
   const finishedRef = useRef(false);
+  const correctCharsRef = useRef(0);
+
+  useEffect(() => {
+    correctCharsRef.current = correctChars;
+  }, [correctChars]);
+
+  useEffect(() => {
+    if (phase !== 'playing' || paused || activeLevel.isDojo) return undefined;
+    const interval = setInterval(() => {
+      const elapsedMin = Math.max(0.05, (Date.now() - startedAtRef.current) / 60000);
+      setLiveWpm(Math.round(correctCharsRef.current / 5 / elapsedMin));
+    }, 500);
+    return () => clearInterval(interval);
+  }, [phase, paused, activeLevel.isDojo]);
 
   const typingProgress = currentPlayer?.progress?.digitacao || {};
   const bestOverallWpm = typingProgress.bestWpm || 0;
@@ -139,6 +154,7 @@ export function TypingGameView({
     setAvatarAction('idle');
     setDamageBanner(false);
     setResultData(null);
+    setLiveWpm(0);
     setPhase('playing');
     focusInput();
   };
@@ -630,7 +646,7 @@ export function TypingGameView({
           {resultData.isNewWpmRecord && (
             <div className="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-[#FFD700] border-2 border-[#0C1530] text-[#0C1530] font-arcade text-xs mb-3 animate-bounce">
               <Sparkles className="w-4 h-4 text-[#E60012]" />
-              <span>NOVO RECORDE PESSOAL DE VELOCIDADE!</span>
+              <span>🏆 NOVO RECORDE! ({resultData.wpm} PPM)</span>
             </div>
           )}
 
@@ -838,6 +854,12 @@ export function TypingGameView({
           <span className="px-3 py-1.5 rounded-xl bg-[#0C1530] border-2 border-[#FFD700] text-[#FFD700] font-arcade text-xs">
             PALAVRA {wordsCompleted + 1} / {totalWordsInRun}
           </span>
+          {!activeLevel.isDojo && (
+            <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#0038A8] border-2 border-[#38BDF8] text-white font-arcade text-xs">
+              <Zap className="w-3.5 h-3.5 text-[#FFD700] fill-[#FFD700]" />
+              {liveWpm} PPM
+            </span>
+          )}
           {combo >= 2 && (
             <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#FF6B00] border-2 border-[#0C1530] text-white font-arcade text-xs animate-bounce">
               <Flame className="w-3.5 h-3.5 fill-[#FFD700]" />

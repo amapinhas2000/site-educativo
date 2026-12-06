@@ -48,6 +48,15 @@ export function BuildPCGameView({
 
   const startedAtRef = useRef(0);
   const finishedRef = useRef(false);
+  const attemptsRef = useRef(0);
+  const mistakesRef = useRef(0);
+  const maxComboRef = useRef(0);
+
+  useEffect(() => {
+    attemptsRef.current = attempts;
+    mistakesRef.current = mistakes;
+    maxComboRef.current = maxCombo;
+  }, [attempts, mistakes, maxCombo]);
 
   const pcProgress = currentPlayer?.progress?.montepc || {};
 
@@ -129,7 +138,7 @@ export function BuildPCGameView({
     }
   };
 
-  // Cronômetro regressivo no Nível 3 (Desafio do Técnico)
+  // Cronômetro regressivo no Nível 3 (Desafio do Técnico) — usando refs para não reiniciar o relógio a cada clique
   useEffect(() => {
     if (phase !== 'playing' || !activeLevel.timeLimit || poweredOn) return undefined;
 
@@ -139,9 +148,9 @@ export function BuildPCGameView({
           clearInterval(interval);
           finalizeRun({
             won: false,
-            finalAttempts: attempts,
-            finalMistakes: mistakes,
-            finalMaxCombo: maxCombo,
+            finalAttempts: attemptsRef.current,
+            finalMistakes: mistakesRef.current,
+            finalMaxCombo: maxComboRef.current,
           });
           return 0;
         }
@@ -154,7 +163,7 @@ export function BuildPCGameView({
 
     return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, activeLevel.timeLimit, poweredOn, attempts, mistakes, maxCombo]);
+  }, [phase, activeLevel.timeLimit, poweredOn]);
 
   const attemptInstall = (partId, targetSlotId) => {
     if (!partId || poweredOn || installedIds.includes(targetSlotId)) return;
@@ -636,11 +645,22 @@ export function BuildPCGameView({
             {/* Renderiza todos os 7 encaixes */}
             {PC_PARTS.map((part) => renderSlot(part))}
 
-            {/* Banner celebratório quando liga */}
+            {/* Mini tela retrô BIOS 64 + Banner celebratório quando liga */}
             {poweredOn && (
-              <div className="absolute inset-x-4 bottom-3 z-30 p-2.5 rounded-xl bg-[#00A859] border-[3px] border-[#0C1530] text-white font-arcade text-xs sm:text-sm text-center shadow-lg animate-star-pop flex items-center justify-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#FFD700]" />
-                <span>TODAS AS PEÇAS ENCAIXADAS! LIGANDO O COMPUTADOR...</span>
+              <div className="absolute inset-x-4 bottom-3 z-30 space-y-2 animate-star-pop">
+                <div className="mx-auto max-w-sm rounded-xl bg-[#04122B]/95 border-[3px] border-[#22E584] px-3 py-2 font-mono text-[11px] text-[#22E584] shadow-[0_0_24px_rgba(34,229,132,0.5)]">
+                  <div className="flex items-center justify-between border-b border-[#22E584]/35 pb-1 mb-1 text-[#FFD700] font-black">
+                    <span>BIOS 64 v1.0</span>
+                    <span>POST: OK</span>
+                  </div>
+                  <div>CPU + RAM + SSD + GPU ...... [OK]</div>
+                  <div>COOLER + FONTE ............. [OK]</div>
+                  <div className="text-white font-bold mt-0.5">&gt; HARDWARE OK! INICIANDO SABER-OS...</div>
+                </div>
+                <div className="p-2 rounded-xl bg-[#00A859] border-[3px] border-[#0C1530] text-white font-arcade text-xs sm:text-sm text-center shadow-lg flex items-center justify-center gap-2">
+                  <Sparkles className="w-4 h-4 text-[#FFD700]" />
+                  <span>BIOS 64 — HARDWARE OK! LIGANDO O PC...</span>
+                </div>
               </div>
             )}
           </div>

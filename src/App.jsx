@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, lazy, Suspense } from 'react';
 import { storageService } from './services/storageService';
 import { getWorldById, LIGHTNING_WORLD_META } from './data';
 import { soundEngine } from './utils/soundEngine';
@@ -10,12 +10,55 @@ import { StageGameEngine } from './components/StageGameEngine';
 import { RankingView } from './components/RankingView';
 import { LiveRankingTV } from './components/LiveRankingTV';
 import { TeacherModeModal } from './components/TeacherModeModal';
-import { LiveArenaContainer } from './components/live/LiveArenaContainer';
-import { TypingGameView } from './components/typing/TypingGameView';
-import { BuildPCGameView } from './components/pcbuilder/BuildPCGameView';
-import { ScamDetectiveView } from './components/scamdetective/ScamDetectiveView';
-import { MouseAcademyView } from './components/mouse/MouseAcademyView';
-import { LogicRobotView } from './components/robot/LogicRobotView';
+
+const LiveArenaContainer = lazy(() =>
+  import('./components/live/LiveArenaContainer').then((m) => ({
+    default: m.LiveArenaContainer,
+  }))
+);
+const TypingGameView = lazy(() =>
+  import('./components/typing/TypingGameView').then((m) => ({
+    default: m.TypingGameView,
+  }))
+);
+const BuildPCGameView = lazy(() =>
+  import('./components/pcbuilder/BuildPCGameView').then((m) => ({
+    default: m.BuildPCGameView,
+  }))
+);
+const ScamDetectiveView = lazy(() =>
+  import('./components/scamdetective/ScamDetectiveView').then((m) => ({
+    default: m.ScamDetectiveView,
+  }))
+);
+const MouseAcademyView = lazy(() =>
+  import('./components/mouse/MouseAcademyView').then((m) => ({
+    default: m.MouseAcademyView,
+  }))
+);
+const LogicRobotView = lazy(() =>
+  import('./components/robot/LogicRobotView').then((m) => ({
+    default: m.LogicRobotView,
+  }))
+);
+
+function CartridgeLoadingFallback() {
+  return (
+    <div className="max-w-lg mx-auto my-12 px-4">
+      <div className="panel-n64 bg-[#0C1530] text-white p-6 text-center space-y-3 border-4 border-[#FFD700]">
+        <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#FFD700] text-[#0C1530] font-arcade text-2xl animate-bounce border-3 border-[#0C1530]">
+          64
+        </div>
+        <div className="font-arcade text-base text-[#FFD700] text-n64-sm-shadow">
+          CARREGANDO CARTUCHO 64...
+        </div>
+        <div className="text-xs font-bold text-sky-200">
+          Preparando sprites e desafios práticos!
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function getInitialArenaPinFromUrl() {
   if (typeof window === 'undefined') return '';
@@ -238,12 +281,14 @@ export default function App() {
       {!currentPlayer ? (
         guestArenaOpen ? (
           <div className="min-h-screen py-4">
-            <LiveArenaContainer
-              currentPlayer={null}
-              initialPin={initialArenaPin}
-              onSaveArenaXp={handleSaveArenaXp}
-              onExitArena={() => setGuestArenaOpen(false)}
-            />
+            <Suspense fallback={<CartridgeLoadingFallback />}>
+              <LiveArenaContainer
+                currentPlayer={null}
+                initialPin={initialArenaPin}
+                onSaveArenaXp={handleSaveArenaXp}
+                onExitArena={() => setGuestArenaOpen(false)}
+              />
+            </Suspense>
           </div>
         ) : (
           <AuthScreen
@@ -286,7 +331,8 @@ export default function App() {
 
           {/* Conteúdo Principal */}
           <main className="flex-1">
-            {activeStage ? (
+            <Suspense fallback={<CartridgeLoadingFallback />}>
+              {activeStage ? (
               <StageGameEngine
                 key={`${activeStage.worldId}-${activeStage.stageNumber}`}
                 world={
@@ -364,6 +410,7 @@ export default function App() {
                 onOpenRanking={() => setActiveTab('ranking')}
               />
             )}
+            </Suspense>
           </main>
         </div>
       )}
