@@ -84,8 +84,8 @@ export function computePlayerStats(player) {
   let totalStars = 0;
   let completedStages = 0;
 
-  Object.values(progress).forEach((worldMap) => {
-    if (!worldMap) return;
+  Object.entries(progress).forEach(([worldKey, worldMap]) => {
+    if (!worldMap || worldKey === 'digitacao' || worldKey === '_classroom') return;
     Object.values(worldMap).forEach((stageData) => {
       if (stageData?.completed) {
         completedStages += 1;

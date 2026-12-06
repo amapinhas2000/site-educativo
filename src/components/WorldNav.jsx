@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trophy, Sparkles, Radio, Zap } from 'lucide-react';
+import { Trophy, Sparkles, Radio, Zap, Keyboard } from 'lucide-react';
 import { WORLDS } from '../data';
 import { PowerStar } from './N64Art';
 import { soundEngine } from '../utils/soundEngine';
@@ -21,6 +21,24 @@ export function WorldNav({ activeTab, onSelectTab, onStartLightning, playerProgr
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* Turbo Teclas 64 (Digitação) */}
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playTab();
+              onSelectTab('digitacao');
+            }}
+            className={`btn-n64 px-3 py-1.5 text-xs font-arcade ${
+              activeTab === 'digitacao'
+                ? 'btn-n64-green ring-3 ring-[#FFD700]'
+                : 'btn-n64-blue ring-2 ring-[#38BDF8]/70'
+            }`}
+            title="Treino de digitação ABNT2 gamificado"
+          >
+            <Keyboard className="w-3.5 h-3.5 text-[#FFD700]" />
+            <span>TURBO TECLAS 64</span>
+          </button>
+
           {/* Desafio Relâmpago 2x XP */}
           {onStartLightning && (
             <button

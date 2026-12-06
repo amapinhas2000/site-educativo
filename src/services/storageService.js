@@ -370,6 +370,46 @@ class HybridStorageService {
     };
   }
 
+  saveTypingResult(playerId, { levelId, wpm = 0, accuracy = 0, score = 0, stars = 0, xpEarned = 0, passed = false }) {
+    if (!playerId) return null;
+    const players = this._readLocalPlayers();
+    const idx = players.findIndex((p) => p.id === playerId);
+    if (idx === -1) return null;
+
+    const player = { ...players[idx] };
+    const previousXp = player.xp || 0;
+    player.xp = previousXp + Math.max(0, Math.round(xpEarned));
+
+    const progress = { ...(player.progress || {}) };
+    const typingMap = { ...(progress.digitacao || {}) };
+    const prevLvl = typingMap[levelId] || { completed: false, stars: 0, bestWpm: 0, bestAccuracy: 0, bestScore: 0 };
+
+    typingMap[levelId] = {
+      completed: prevLvl.completed || passed,
+      stars: Math.max(prevLvl.stars || 0, stars || 0),
+      bestWpm: Math.max(prevLvl.bestWpm || 0, wpm || 0),
+      bestAccuracy: Math.max(prevLvl.bestAccuracy || 0, accuracy || 0),
+      bestScore: Math.max(prevLvl.bestScore || 0, score || 0),
+    };
+
+    if (levelId !== 'dojo') {
+      typingMap.bestWpm = Math.max(typingMap.bestWpm || 0, wpm || 0);
+    }
+
+    progress.digitacao = typingMap;
+    player.progress = progress;
+
+    players[idx] = player;
+    this._writeLocalPlayers(players);
+    this._upsertCloudPlayer(player);
+
+    return {
+      player,
+      previousXp,
+      newXp: player.xp,
+    };
+  }
+
   async resetPlayerProgress(playerId) {
     const players = this._readLocalPlayers();
     const idx = players.findIndex((p) => p.id === playerId);

@@ -11,6 +11,7 @@ import { RankingView } from './components/RankingView';
 import { LiveRankingTV } from './components/LiveRankingTV';
 import { TeacherModeModal } from './components/TeacherModeModal';
 import { LiveArenaContainer } from './components/live/LiveArenaContainer';
+import { TypingGameView } from './components/typing/TypingGameView';
 
 function getInitialArenaPinFromUrl() {
   if (typeof window === 'undefined') return '';
@@ -127,6 +128,15 @@ export default function App() {
     [syncFromStorage]
   );
 
+  const handleSaveTypingResult = useCallback(
+    (result) => {
+      if (!currentPlayer) return;
+      storageService.saveTypingResult(currentPlayer.id, result);
+      syncFromStorage();
+    },
+    [currentPlayer, syncFromStorage]
+  );
+
   // Ações do Modo Professor
   const handleResetPlayerProgress = async (playerId) => {
     await storageService.resetPlayerProgress(playerId);
@@ -169,7 +179,9 @@ export default function App() {
   };
 
   const selectedWorld = getWorldById(
-    activeTab === 'ranking' || activeTab === 'arena' ? 'informatica' : activeTab
+    activeTab === 'ranking' || activeTab === 'arena' || activeTab === 'digitacao'
+      ? 'informatica'
+      : activeTab
   );
 
   return (
@@ -248,6 +260,12 @@ export default function App() {
                   setActiveStage(null);
                   setActiveTab('ranking');
                 }}
+              />
+            ) : activeTab === 'digitacao' ? (
+              <TypingGameView
+                currentPlayer={currentPlayer}
+                onSaveTypingResult={handleSaveTypingResult}
+                onExit={() => setActiveTab('informatica')}
               />
             ) : activeTab === 'arena' ? (
               <LiveArenaContainer
