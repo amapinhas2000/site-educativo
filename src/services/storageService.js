@@ -410,6 +410,48 @@ class HybridStorageService {
     };
   }
 
+  savePcBuildResult(playerId, { levelId, accuracy = 0, elapsedSec = 0, stars = 0, xpEarned = 0, passed = false }) {
+    if (!playerId) return null;
+    const players = this._readLocalPlayers();
+    const idx = players.findIndex((p) => p.id === playerId);
+    if (idx === -1) return null;
+
+    const player = { ...players[idx] };
+    const previousXp = player.xp || 0;
+    player.xp = previousXp + Math.max(0, Math.round(xpEarned));
+
+    const progress = { ...(player.progress || {}) };
+    const pcMap = { ...(progress.montepc || {}) };
+    const prevLvl = pcMap[levelId] || { completed: false, stars: 0, bestAccuracy: 0, bestTime: 0 };
+
+    const bestTime =
+      passed && elapsedSec > 0
+        ? prevLvl.bestTime > 0
+          ? Math.min(prevLvl.bestTime, elapsedSec)
+          : elapsedSec
+        : prevLvl.bestTime || 0;
+
+    pcMap[levelId] = {
+      completed: prevLvl.completed || passed,
+      stars: Math.max(prevLvl.stars || 0, stars || 0),
+      bestAccuracy: Math.max(prevLvl.bestAccuracy || 0, accuracy || 0),
+      bestTime,
+    };
+
+    progress.montepc = pcMap;
+    player.progress = progress;
+
+    players[idx] = player;
+    this._writeLocalPlayers(players);
+    this._upsertCloudPlayer(player);
+
+    return {
+      player,
+      previousXp,
+      newXp: player.xp,
+    };
+  }
+
   async resetPlayerProgress(playerId) {
     const players = this._readLocalPlayers();
     const idx = players.findIndex((p) => p.id === playerId);

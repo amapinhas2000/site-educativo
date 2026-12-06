@@ -12,6 +12,7 @@ import { LiveRankingTV } from './components/LiveRankingTV';
 import { TeacherModeModal } from './components/TeacherModeModal';
 import { LiveArenaContainer } from './components/live/LiveArenaContainer';
 import { TypingGameView } from './components/typing/TypingGameView';
+import { BuildPCGameView } from './components/pcbuilder/BuildPCGameView';
 
 function getInitialArenaPinFromUrl() {
   if (typeof window === 'undefined') return '';
@@ -137,6 +138,15 @@ export default function App() {
     [currentPlayer, syncFromStorage]
   );
 
+  const handleSavePcBuildResult = useCallback(
+    (result) => {
+      if (!currentPlayer) return;
+      storageService.savePcBuildResult(currentPlayer.id, result);
+      syncFromStorage();
+    },
+    [currentPlayer, syncFromStorage]
+  );
+
   // Ações do Modo Professor
   const handleResetPlayerProgress = async (playerId) => {
     await storageService.resetPlayerProgress(playerId);
@@ -179,7 +189,10 @@ export default function App() {
   };
 
   const selectedWorld = getWorldById(
-    activeTab === 'ranking' || activeTab === 'arena' || activeTab === 'digitacao'
+    activeTab === 'ranking' ||
+      activeTab === 'arena' ||
+      activeTab === 'digitacao' ||
+      activeTab === 'montepc'
       ? 'informatica'
       : activeTab
   );
@@ -260,6 +273,12 @@ export default function App() {
                   setActiveStage(null);
                   setActiveTab('ranking');
                 }}
+              />
+            ) : activeTab === 'montepc' ? (
+              <BuildPCGameView
+                currentPlayer={currentPlayer}
+                onSavePcBuildResult={handleSavePcBuildResult}
+                onExit={() => setActiveTab('informatica')}
               />
             ) : activeTab === 'digitacao' ? (
               <TypingGameView

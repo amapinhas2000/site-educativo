@@ -85,7 +85,7 @@ export function computePlayerStats(player) {
   let completedStages = 0;
 
   Object.entries(progress).forEach(([worldKey, worldMap]) => {
-    if (!worldMap || worldKey === 'digitacao' || worldKey === '_classroom') return;
+    if (!worldMap || worldKey === 'digitacao' || worldKey === 'montepc' || worldKey === '_classroom') return;
     Object.values(worldMap).forEach((stageData) => {
       if (stageData?.completed) {
         completedStages += 1;

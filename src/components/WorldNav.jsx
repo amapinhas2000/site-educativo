@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trophy, Sparkles, Radio, Zap, Keyboard } from 'lucide-react';
+import { Trophy, Sparkles, Radio, Zap, Keyboard, Cpu } from 'lucide-react';
 import { WORLDS } from '../data';
 import { PowerStar } from './N64Art';
 import { soundEngine } from '../utils/soundEngine';
@@ -20,7 +20,7 @@ export function WorldNav({ activeTab, onSelectTab, onStartLightning, playerProgr
           <div className="h-[2px] flex-1 bg-white/25 rounded-full" />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {/* Turbo Teclas 64 (Digitação) */}
           <button
             type="button"
@@ -28,7 +28,7 @@ export function WorldNav({ activeTab, onSelectTab, onStartLightning, playerProgr
               soundEngine.playTab();
               onSelectTab('digitacao');
             }}
-            className={`btn-n64 px-3 py-1.5 text-xs font-arcade ${
+            className={`btn-n64 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-arcade ${
               activeTab === 'digitacao'
                 ? 'btn-n64-green ring-3 ring-[#FFD700]'
                 : 'btn-n64-blue ring-2 ring-[#38BDF8]/70'
@@ -39,6 +39,24 @@ export function WorldNav({ activeTab, onSelectTab, onStartLightning, playerProgr
             <span>TURBO TECLAS 64</span>
           </button>
 
+          {/* Monte seu PC 64 */}
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playTab();
+              onSelectTab('montepc');
+            }}
+            className={`btn-n64 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-arcade ${
+              activeTab === 'montepc'
+                ? 'btn-n64-green ring-3 ring-[#FFD700]'
+                : 'btn-n64-white ring-2 ring-[#22E584]/80'
+            }`}
+            title="Jogo prático de montagem de computador"
+          >
+            <Cpu className="w-3.5 h-3.5 text-[#0038A8]" />
+            <span>MONTE SEU PC</span>
+          </button>
+
           {/* Desafio Relâmpago 2x XP */}
           {onStartLightning && (
             <button
@@ -47,7 +65,7 @@ export function WorldNav({ activeTab, onSelectTab, onStartLightning, playerProgr
                 soundEngine.playTab();
                 onStartLightning();
               }}
-              className="btn-n64 btn-n64-yellow px-3 py-1.5 text-xs font-arcade"
+              className="btn-n64 btn-n64-yellow px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-arcade"
               title="5 perguntas misturadas de todos os mundos valendo 2x XP!"
             >
               <Zap className="w-3.5 h-3.5 fill-[#E60012] text-[#E60012]" />
@@ -62,7 +80,7 @@ export function WorldNav({ activeTab, onSelectTab, onStartLightning, playerProgr
               soundEngine.playTab();
               onSelectTab('arena');
             }}
-            className={`btn-n64 px-3.5 py-1.5 text-xs font-arcade ${
+            className={`btn-n64 px-2.5 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-arcade ${
               activeTab === 'arena'
                 ? 'btn-n64-red ring-3 ring-[#FFD700]'
                 : 'btn-n64-purple ring-2 ring-[#FFD700]/80'
