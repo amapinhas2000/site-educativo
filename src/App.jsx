@@ -41,6 +41,11 @@ const LogicRobotView = lazy(() =>
     default: m.LogicRobotView,
   }))
 );
+const HardwareGuideView = lazy(() =>
+  import('./components/hardware/HardwareGuideView').then((m) => ({
+    default: m.HardwareGuideView,
+  }))
+);
 
 function CartridgeLoadingFallback() {
   return (
@@ -220,6 +225,15 @@ export default function App() {
     [currentPlayer, syncFromStorage]
   );
 
+  const handleMarkHardwareStudied = useCallback(
+    (partId) => {
+      if (!currentPlayer) return;
+      storageService.markHardwareStudied(currentPlayer.id, partId, 15);
+      syncFromStorage();
+    },
+    [currentPlayer, syncFromStorage]
+  );
+
   // Ações do Modo Professor
   const handleResetPlayerProgress = async (playerId) => {
     await storageService.resetPlayerProgress(playerId);
@@ -266,6 +280,7 @@ export default function App() {
       activeTab === 'arena' ||
       activeTab === 'digitacao' ||
       activeTab === 'montepc' ||
+      activeTab === 'hardware' ||
       activeTab === 'detetive' ||
       activeTab === 'mouse' ||
       activeTab === 'robologico'
@@ -352,6 +367,13 @@ export default function App() {
                   setActiveStage(null);
                   setActiveTab('ranking');
                 }}
+              />
+            ) : activeTab === 'hardware' ? (
+              <HardwareGuideView
+                currentPlayer={currentPlayer}
+                onMarkHardwareStudied={handleMarkHardwareStudied}
+                onGoToBuildPc={() => setActiveTab('montepc')}
+                onExit={() => setActiveTab('informatica')}
               />
             ) : activeTab === 'robologico' ? (
               <LogicRobotView

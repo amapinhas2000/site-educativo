@@ -9,6 +9,7 @@ import {
   ShieldAlert,
   MousePointer2,
   Bot,
+  BookOpen,
   FlaskConical,
 } from 'lucide-react';
 import { WORLDS } from '../data';
@@ -32,6 +33,7 @@ export function WorldNav({ activeTab, onSelectTab, onStartLightning, playerProgr
   const detectiveStars = sumProgressStars(playerProgress?.detetive);
   const mouseStars = sumProgressStars(playerProgress?.mouse);
   const robotStars = sumProgressStars(playerProgress?.robologico);
+  const hardwareStudied = Object.keys(playerProgress?.hardware || {}).length;
 
   const practicalGames = [
     {
@@ -53,6 +55,16 @@ export function WorldNav({ activeTab, onSelectTab, onStartLightning, playerProgr
       idleRing: 'ring-2 ring-[#22E584]/75',
       badge: `${pcStars}/9★`,
       title: 'Jogo prático de montagem de computador',
+    },
+    {
+      id: 'hardware',
+      label: 'CONHECENDO O PC',
+      icon: BookOpen,
+      iconColor: 'text-[#0F766E]',
+      activeClass: 'btn-n64-green ring-3 ring-[#FFD700]',
+      idleRing: 'ring-2 ring-[#2DD4BF]/75',
+      badge: `${hardwareStudied}/12`,
+      title: 'Guia visual interativo das peças reais do computador',
     },
     {
       id: 'detetive',
@@ -232,12 +244,12 @@ export function WorldNav({ activeTab, onSelectTab, onStartLightning, playerProgr
         <div className="flex items-center gap-2 mb-1.5 px-0.5">
           <FlaskConical className="w-3.5 h-3.5 text-[#22E584]" />
           <span className="font-arcade text-[10px] sm:text-[11px] text-[#FFD700] tracking-wider">
-            LABORATÓRIO PRÁTICO (5 JOGOS)
+            LABORATÓRIO PRÁTICO (6 ATIVIDADES)
           </span>
           <div className="h-[1.5px] flex-1 bg-white/15 rounded-full" />
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5">
           {practicalGames.map((game) => {
             const Icon = game.icon;
             const isActive = activeTab === game.id;

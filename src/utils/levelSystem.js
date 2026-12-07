@@ -92,6 +92,7 @@ export function computePlayerStats(player) {
       worldKey === 'detetive' ||
       worldKey === 'mouse' ||
       worldKey === 'robologico' ||
+      worldKey === 'hardware' ||
       worldKey === '_classroom'
     ) {
       return;

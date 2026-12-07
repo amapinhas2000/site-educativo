@@ -595,6 +595,45 @@ class HybridStorageService {
     };
   }
 
+  markHardwareStudied(playerId, partId, xpReward = 15) {
+    if (!playerId || !partId) return null;
+    const players = this._readLocalPlayers();
+    const idx = players.findIndex((p) => p.id === playerId);
+    if (idx === -1) return null;
+
+    const player = { ...players[idx] };
+    const progress = { ...(player.progress || {}) };
+    const hwMap = { ...(progress.hardware || {}) };
+
+    // Garante que o XP só é concedido uma vez por peça
+    if (hwMap[partId]) {
+      return {
+        player,
+        previousXp: player.xp || 0,
+        newXp: player.xp || 0,
+        alreadyStudied: true,
+      };
+    }
+
+    const previousXp = player.xp || 0;
+    player.xp = previousXp + Math.max(0, Math.round(xpReward));
+    hwMap[partId] = { studied: true, studiedAt: new Date().toISOString() };
+
+    progress.hardware = hwMap;
+    player.progress = progress;
+
+    players[idx] = player;
+    this._writeLocalPlayers(players);
+    this._upsertCloudPlayer(player);
+
+    return {
+      player,
+      previousXp,
+      newXp: player.xp,
+      alreadyStudied: false,
+    };
+  }
+
   async resetPlayerProgress(playerId) {
     const players = this._readLocalPlayers();
     const idx = players.findIndex((p) => p.id === playerId);

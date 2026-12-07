@@ -10,6 +10,7 @@ const NON_WORLD_KEYS = new Set([
   'detetive',
   'mouse',
   'robologico',
+  'hardware',
   '_classroom',
 ]);
 

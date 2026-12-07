@@ -19,9 +19,39 @@ import {
   BUILD_PC_LEVELS,
   shuffleParts,
 } from '../../data/buildPcData';
+import { getHardwareById } from '../../data/hardwareCatalog';
 import { PcPartSVG } from './PcPartSVG';
 import { ConfettiBurst, GoldCoin, PowerStar } from '../N64Art';
 import { soundEngine } from '../../utils/soundEngine';
+
+/**
+ * Exibe a foto real da peça (/images/hardware/...) em moldura retrô limpa
+ * com fallback automático para o ícone SVG caso o arquivo ainda não exista.
+ */
+function PartPhotoThumb({ partId, alt, sizeClass = 'w-14 h-14', svgSize = 44 }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const hw = getHardwareById(partId);
+  const src = hw?.image || null;
+
+  return (
+    <div
+      className={`${sizeClass} rounded-xl bg-white border-2 border-[#0C1530]/20 flex items-center justify-center p-1 overflow-hidden shrink-0 shadow-xs`}
+    >
+      {src && !imgFailed ? (
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          draggable={false}
+          onError={() => setImgFailed(true)}
+          className="w-full h-full object-contain pointer-events-none"
+        />
+      ) : (
+        <PcPartSVG partId={partId} size={svgSize} />
+      )}
+    </div>
+  );
+}
 
 export function BuildPCGameView({
   currentPlayer,
@@ -258,8 +288,13 @@ export function BuildPCGameView({
                 key={part.id}
                 className="p-2.5 rounded-2xl bg-white border-2 border-[#0C1530]/25 flex flex-col items-center text-center shadow-sm"
               >
-                <PcPartSVG partId={part.id} size={40} />
-                <div className="font-arcade text-[11px] text-[#0C1530] mt-1 leading-tight">
+                <PartPhotoThumb
+                  partId={part.id}
+                  alt={part.name}
+                  sizeClass="w-16 h-14"
+                  svgSize={40}
+                />
+                <div className="font-arcade text-[11px] text-[#0C1530] mt-1.5 leading-tight">
                   {part.shortName}
                 </div>
                 <div className="text-[10px] font-bold text-slate-600 mt-0.5 leading-snug">
@@ -732,7 +767,12 @@ export function BuildPCGameView({
                           : 'bg-white border-[#0C1530]/35 hover:border-[#0038A8] hover:-translate-y-0.5 shadow-[0_3px_0_rgba(12,21,48,0.2)]'
                       }`}
                     >
-                      <PcPartSVG partId={part.id} size={46} />
+                      <PartPhotoThumb
+                        partId={part.id}
+                        alt={part.name}
+                        sizeClass="w-20 h-16"
+                        svgSize={46}
+                      />
                       <div className="font-arcade text-xs text-[#0C1530] mt-1.5 leading-tight">
                         {part.name}
                       </div>
