@@ -56,6 +56,7 @@ function PartPhotoThumb({ partId, alt, sizeClass = 'w-14 h-14', svgSize = 44 }) 
 export function BuildPCGameView({
   currentPlayer,
   onSavePcBuildResult,
+  onOpenTechCard,
   onExit,
 }) {
   // 'hub' | 'playing' | 'result'
@@ -448,6 +449,18 @@ export function BuildPCGameView({
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-3 mt-5">
+            {onOpenTechCard && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playTab();
+                  onOpenTechCard();
+                }}
+                className="btn-n64 btn-n64-purple px-5 py-3 font-arcade text-xs sm:text-sm"
+              >
+                <span>🪪 VER CARTEIRINHA 64</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {

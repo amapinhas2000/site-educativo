@@ -10,6 +10,7 @@ export function TopHUD({
   onToggleMute,
   theme = 'light',
   onToggleTheme,
+  onOpenTechCard,
   onLogout,
   onOpenTeacherMode,
   onGoHome,
@@ -58,6 +59,21 @@ export function TopHUD({
                   {levelInfo.title}
                 </div>
               </div>
+
+              {onOpenTechCard && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playTab();
+                    onOpenTechCard();
+                  }}
+                  className="btn-n64 btn-n64-blue px-2.5 py-1.5 text-[11px] font-arcade shrink-0"
+                  title="Abrir Carteirinha de Técnico 64 (Baixar PNG ou Imprimir)"
+                >
+                  <span>🪪</span>
+                  <span className="hidden sm:inline">Carteirinha</span>
+                </button>
+              )}
             </div>
           </div>
 

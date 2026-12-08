@@ -80,6 +80,7 @@ export function HardwareGuideView({
   currentPlayer,
   onMarkHardwareStudied,
   onGoToBuildPc,
+  onOpenTechCard,
   onExit,
 }) {
   const [category, setCategory] = useState('all');
@@ -131,6 +132,19 @@ export function HardwareGuideView({
             <div className="px-3 py-1.5 rounded-xl bg-white/10 border-2 border-white/25 font-arcade text-xs text-[#FFD700]">
               📚 {studiedCount}/{HARDWARE_CATALOG.length} ESTUDADAS
             </div>
+            {onOpenTechCard && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playTab();
+                  onOpenTechCard();
+                }}
+                className="btn-n64 btn-n64-yellow px-3 py-1.5 text-xs font-arcade"
+                title="Ver e baixar sua Carteirinha de Técnico 64"
+              >
+                <span>🪪 CARTEIRINHA</span>
+              </button>
+            )}
             {onGoToBuildPc && (
               <button
                 type="button"

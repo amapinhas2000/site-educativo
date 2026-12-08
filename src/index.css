@@ -588,3 +588,57 @@ html[data-theme="dark"] body {
   background-color: #1E293B !important;
   color: #F8FAFC !important;
 }
+
+/* ===== IMPRESSÃO LIMPA DA CARTEIRINHA DE TÉCNICO 64 ===== */
+@media print {
+  @page {
+    size: landscape;
+    margin: 12mm;
+  }
+
+  body,
+  html,
+  .n64-backdrop {
+    background: #FFFFFF !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .printable-tech-card,
+  .printable-tech-card * {
+    visibility: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .technician-modal-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    background: #FFFFFF !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+  }
+
+  .technician-modal-shell {
+    max-width: 820px !important;
+    width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .printable-tech-card {
+    box-shadow: none !important;
+    background-color: #FFFDF7 !important;
+    color: #0C1530 !important;
+  }
+}

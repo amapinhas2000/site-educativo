@@ -34,6 +34,7 @@ export function WorldNav({ activeTab, onSelectTab, onStartLightning, playerProgr
   const mouseStars = sumProgressStars(playerProgress?.mouse);
   const robotStars = sumProgressStars(playerProgress?.robologico);
   const hardwareStudied = Object.keys(playerProgress?.hardware || {}).length;
+  const shortcutsStars = sumProgressStars(playerProgress?.atalhos);
 
   const practicalGames = [
     {
@@ -95,6 +96,16 @@ export function WorldNav({ activeTab, onSelectTab, onStartLightning, playerProgr
       idleRing: 'ring-2 ring-[#C084FC]/75',
       badge: `${robotStars}/24★`,
       title: 'Lógica de programação em blocos',
+    },
+    {
+      id: 'atalhos',
+      label: 'ATALHOS 64',
+      icon: Zap,
+      iconColor: 'text-[#D97706]',
+      activeClass: 'btn-n64-yellow ring-3 ring-[#0C1530]',
+      idleRing: 'ring-2 ring-[#FBBF24]/80',
+      badge: `${shortcutsStars}/9★`,
+      title: 'Laboratório prático de atalhos de teclado (Ctrl+C, V, Z, S...)',
     },
   ];
 
@@ -244,12 +255,12 @@ export function WorldNav({ activeTab, onSelectTab, onStartLightning, playerProgr
         <div className="flex items-center gap-2 mb-1.5 px-0.5">
           <FlaskConical className="w-3.5 h-3.5 text-[#22E584]" />
           <span className="font-arcade text-[10px] sm:text-[11px] text-[#FFD700] tracking-wider">
-            LABORATÓRIO PRÁTICO (6 ATIVIDADES)
+            LABORATÓRIO PRÁTICO (7 ATIVIDADES)
           </span>
           <div className="h-[1.5px] flex-1 bg-white/15 rounded-full" />
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-1.5">
           {practicalGames.map((game) => {
             const Icon = game.icon;
             const isActive = activeTab === game.id;

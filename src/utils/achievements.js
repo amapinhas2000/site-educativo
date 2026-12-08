@@ -11,6 +11,7 @@ const NON_WORLD_KEYS = new Set([
   'mouse',
   'robologico',
   'hardware',
+  'atalhos',
   '_classroom',
 ]);
 
@@ -42,6 +43,7 @@ export function getPlayerAchievements(player) {
   const robotCompletedCount = Object.values(progress.robologico || {}).filter(
     (v) => v?.completed
   ).length;
+  const shortcutsCompleted = Object.values(progress.atalhos || {}).some((v) => v?.completed);
 
   const list = [
     {
@@ -131,6 +133,14 @@ export function getPlayerAchievements(player) {
       desc: 'Concluiu 3+ fases no Robô Lógico',
       unlocked: robotCompletedCount >= 3,
       color: '#7C3AED',
+    },
+    {
+      id: 'shortcuts-master',
+      icon: '⚡',
+      title: 'Mestre dos Atalhos',
+      desc: 'Concluiu um nível no Laboratório de Atalhos 64',
+      unlocked: shortcutsCompleted,
+      color: '#D97706',
     },
   ];
 

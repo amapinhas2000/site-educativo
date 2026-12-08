@@ -634,6 +634,51 @@ class HybridStorageService {
     };
   }
 
+  saveShortcutsResult(
+    playerId,
+    { levelId, score = 0, accuracy = 0, maxCombo = 0, stars = 0, xpEarned = 0, passed = false }
+  ) {
+    if (!playerId) return null;
+    const players = this._readLocalPlayers();
+    const idx = players.findIndex((p) => p.id === playerId);
+    if (idx === -1) return null;
+
+    const player = { ...players[idx] };
+    const previousXp = player.xp || 0;
+    player.xp = previousXp + Math.max(0, Math.round(xpEarned));
+
+    const progress = { ...(player.progress || {}) };
+    const atalhosMap = { ...(progress.atalhos || {}) };
+    const prevLvl = atalhosMap[levelId] || {
+      completed: false,
+      stars: 0,
+      bestScore: 0,
+      bestAccuracy: 0,
+      bestCombo: 0,
+    };
+
+    atalhosMap[levelId] = {
+      completed: prevLvl.completed || passed,
+      stars: Math.max(prevLvl.stars || 0, stars || 0),
+      bestScore: Math.max(prevLvl.bestScore || 0, score || 0),
+      bestAccuracy: Math.max(prevLvl.bestAccuracy || 0, accuracy || 0),
+      bestCombo: Math.max(prevLvl.bestCombo || 0, maxCombo || 0),
+    };
+
+    progress.atalhos = atalhosMap;
+    player.progress = progress;
+
+    players[idx] = player;
+    this._writeLocalPlayers(players);
+    this._upsertCloudPlayer(player);
+
+    return {
+      player,
+      previousXp,
+      newXp: player.xp,
+    };
+  }
+
   async resetPlayerProgress(playerId) {
     const players = this._readLocalPlayers();
     const idx = players.findIndex((p) => p.id === playerId);

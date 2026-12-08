@@ -46,6 +46,16 @@ const HardwareGuideView = lazy(() =>
     default: m.HardwareGuideView,
   }))
 );
+const ShortcutsLabView = lazy(() =>
+  import('./components/shortcuts/ShortcutsLabView').then((m) => ({
+    default: m.ShortcutsLabView,
+  }))
+);
+const TechnicianCardModal = lazy(() =>
+  import('./components/TechnicianCardModal').then((m) => ({
+    default: m.TechnicianCardModal,
+  }))
+);
 
 function CartridgeLoadingFallback() {
   return (
@@ -99,6 +109,7 @@ export default function App() {
     }
   });
   const [teacherOpen, setTeacherOpen] = useState(false);
+  const [techCardOpen, setTechCardOpen] = useState(false);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -262,6 +273,15 @@ export default function App() {
     [currentPlayer, syncFromStorage]
   );
 
+  const handleSaveShortcutsResult = useCallback(
+    (result) => {
+      if (!currentPlayer) return;
+      storageService.saveShortcutsResult(currentPlayer.id, result);
+      syncFromStorage();
+    },
+    [currentPlayer, syncFromStorage]
+  );
+
   // Ações do Modo Professor
   const handleResetPlayerProgress = async (playerId) => {
     await storageService.resetPlayerProgress(playerId);
@@ -311,7 +331,8 @@ export default function App() {
       activeTab === 'hardware' ||
       activeTab === 'detetive' ||
       activeTab === 'mouse' ||
-      activeTab === 'robologico'
+      activeTab === 'robologico' ||
+      activeTab === 'atalhos'
       ? 'informatica'
       : activeTab
   );
@@ -355,6 +376,7 @@ export default function App() {
             onToggleMute={handleToggleMute}
             theme={theme}
             onToggleTheme={handleToggleTheme}
+            onOpenTechCard={() => setTechCardOpen(true)}
             onLogout={handleLogout}
             onOpenTeacherMode={() => setTeacherOpen(true)}
             onGoHome={() => {
@@ -400,11 +422,18 @@ export default function App() {
                   setActiveTab('ranking');
                 }}
               />
+            ) : activeTab === 'atalhos' ? (
+              <ShortcutsLabView
+                currentPlayer={currentPlayer}
+                onSaveShortcutsResult={handleSaveShortcutsResult}
+                onExit={() => setActiveTab('informatica')}
+              />
             ) : activeTab === 'hardware' ? (
               <HardwareGuideView
                 currentPlayer={currentPlayer}
                 onMarkHardwareStudied={handleMarkHardwareStudied}
                 onGoToBuildPc={() => setActiveTab('montepc')}
+                onOpenTechCard={() => setTechCardOpen(true)}
                 onExit={() => setActiveTab('informatica')}
               />
             ) : activeTab === 'robologico' ? (
@@ -429,6 +458,7 @@ export default function App() {
               <BuildPCGameView
                 currentPlayer={currentPlayer}
                 onSavePcBuildResult={handleSavePcBuildResult}
+                onOpenTechCard={() => setTechCardOpen(true)}
                 onExit={() => setActiveTab('informatica')}
               />
             ) : activeTab === 'digitacao' ? (
@@ -472,6 +502,17 @@ export default function App() {
       {/* Telão do Ranking Ao Vivo (Projetor da Sala) */}
       {rankingTvOpen && (
         <LiveRankingTV ranking={visibleRanking} onClose={() => setRankingTvOpen(false)} />
+      )}
+
+      {/* Modal Carteirinha de Técnico 64 (Lazy) */}
+      {techCardOpen && currentPlayer && (
+        <Suspense fallback={null}>
+          <TechnicianCardModal
+            isOpen={techCardOpen}
+            onClose={() => setTechCardOpen(false)}
+            player={currentPlayer}
+          />
+        </Suspense>
       )}
 
       {/* Modal Modo Professor */}
