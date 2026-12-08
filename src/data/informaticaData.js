@@ -20,7 +20,7 @@ export const informaticaStages = {
     {
       id: 'inf-1-2',
       badge: 'HARDWARE OU SOFTWARE?',
-      visual: { type: 'pc-item', icon: '🌐', image: '/images/questoes/informatica/navegador.jpg', alt: 'Navegador de internet', title: 'Google Chrome / Navegador', tag: 'Roda na tela do PC' },
+      visual: { type: 'pc-item', icon: '🌐', title: 'Google Chrome / Navegador', tag: 'Roda na tela do PC' },
       prompt: 'Um navegador de internet (como Chrome, Firefox ou Edge) é um exemplo de:',
       options: ['Hardware', 'Software', 'Periférico de entrada', 'Placa de circuito'],
       correctIndex: 1,
@@ -94,7 +94,7 @@ export const informaticaStages = {
     {
       id: 'inf-1-8',
       badge: 'HARDWARE OU SOFTWARE?',
-      visual: { type: 'pc-item', icon: '🎮', image: '/images/questoes/informatica/sistema-operacional.jpg', alt: 'Sistema Operacional no monitor', title: 'Windows / Linux / Android', tag: 'Gerencia tudo no aparelho' },
+      visual: { type: 'pc-item', icon: '🎮', title: 'Windows / Linux / Android', tag: 'Gerencia tudo no aparelho' },
       prompt: 'O Sistema Operacional (como Windows ou Linux) pertence a qual categoria?',
       options: ['Hardware de saída', 'Cabo de rede', 'Software de sistema', 'Peça da fonte'],
       correctIndex: 2,
@@ -432,7 +432,6 @@ export const informaticaStages = {
       visual: {
         type: 'cyber-shield',
         icon: '🔐',
-        image: '/images/questoes/informatica/cadeado-senha.jpg',
         alt: 'Cadeado de segurança e senha forte',
         title: 'Laboratório de Senhas',
         detail: 'Qual senha resiste melhor contra invasores?',
@@ -486,7 +485,6 @@ export const informaticaStages = {
       visual: {
         type: 'cyber-shield',
         icon: '🔒',
-        image: '/images/questoes/informatica/escudo-digital.jpg',
         alt: 'Escudo digital HTTPS',
         title: 'Verificando um Site',
         detail: 'https://www.siteoficial.com.br',
@@ -526,7 +524,6 @@ export const informaticaStages = {
       visual: {
         type: 'cyber-shield',
         icon: '📱',
-        image: '/images/questoes/informatica/cadeado-senha.jpg',
         alt: 'Autenticação em duas etapas',
         title: 'Verificação em 2 Etapas (2FA)',
         detail: 'Senha + Código temporário',
@@ -828,7 +825,6 @@ export const informaticaStages = {
       visual: {
         type: 'pc-item',
         icon: '📜',
-        image: '/images/questoes/informatica/algoritmo-fluxo.jpg',
         alt: 'Fluxograma de algoritmo passo a passo',
         title: 'Receita de Passos',
         tag: 'Início ➔ Passos ➔ Fim',

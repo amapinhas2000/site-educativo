@@ -575,3 +575,16 @@ html[data-theme="dark"] body {
   background-color: #FFFFFF !important;
   border-color: #475569 !important;
 }
+
+/* Sobrescreve gradientes claros no Modo Escuro para manter alto contraste de leitura (preservando pódios dourados) */
+[data-theme="dark"] [class*="from-[#FFFFFF]"]:not(.hardware-photo-frame),
+[data-theme="dark"] [class*="from-[#FFFBEB]"]:not(.hardware-photo-frame),
+[data-theme="dark"] [class*="from-[#FEF2F2]"]:not(.hardware-photo-frame),
+[data-theme="dark"] [class*="from-[#EFF6FF]"]:not(.hardware-photo-frame),
+[data-theme="dark"] [class*="from-[#EEF4FF]"]:not(.hardware-photo-frame),
+[data-theme="dark"] [class*="from-[#ECFDF5]"]:not(.hardware-photo-frame),
+[data-theme="dark"] [class*="from-slate-50"]:not(.hardware-photo-frame) {
+  background-image: none !important;
+  background-color: #1E293B !important;
+  color: #F8FAFC !important;
+}

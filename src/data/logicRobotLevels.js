@@ -86,7 +86,7 @@ export const LOGIC_ROBOT_LEVELS = [
     ],
     viruses: [{ r: 3, c: 2 }],
     allowRepeat: false,
-    idealBlocks: 7,
+    idealBlocks: 8,
     xpBase: 100,
     hint: 'Avance 1, suba para desviar do vírus, depois siga para a direita e suba até a Estrela.',
   },
