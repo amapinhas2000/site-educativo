@@ -11,7 +11,7 @@ export const informaticaStages = {
     {
       id: 'inf-1-1',
       badge: 'HARDWARE OU SOFTWARE?',
-      visual: { type: 'pc-item', icon: '🖱️', image: '/images/questoes/informatica/mouse.jpg', alt: 'Mouse óptico de computador', title: 'Mouse Óptico', tag: 'Você consegue tocar!' },
+      visual: { type: 'pc-item', icon: '🖱️', image: '/images/hardware/mouse.png', alt: 'Mouse óptico de computador', title: 'Mouse Óptico', tag: 'Você consegue tocar!' },
       prompt: 'O mouse conectado ao computador é classificado como:',
       options: ['Hardware (parte física)', 'Software (programa)', 'Sistema Operacional', 'Navegador Web'],
       correctIndex: 0,
@@ -29,7 +29,7 @@ export const informaticaStages = {
     {
       id: 'inf-1-3',
       badge: 'COMPONENTE DO PC',
-      visual: { type: 'pc-item', icon: '🧠', image: '/images/questoes/informatica/cpu.jpg', alt: 'Processador CPU', title: 'CPU (Processador)', tag: 'Chip principal' },
+      visual: { type: 'pc-item', icon: '🧠', image: '/images/hardware/cpu.png', alt: 'Processador CPU', title: 'CPU (Processador)', tag: 'Chip principal' },
       prompt: 'Qual é a função principal da CPU (Processador) dentro do computador?',
       options: [
         'Guardar arquivos para sempre mesmo desligado',
@@ -43,7 +43,7 @@ export const informaticaStages = {
     {
       id: 'inf-1-4',
       badge: 'COMPONENTE DO PC',
-      visual: { type: 'pc-item', icon: '⚡', image: '/images/questoes/informatica/memoria-ram.jpg', alt: 'Pente de Memória RAM', title: 'Memória RAM', tag: 'Memória temporária rápida' },
+      visual: { type: 'pc-item', icon: '⚡', image: '/images/hardware/ram.png', alt: 'Pente de Memória RAM', title: 'Memória RAM', tag: 'Memória temporária rápida' },
       prompt: 'Para que serve a Memória RAM enquanto você usa vários programas ao mesmo tempo?',
       options: [
         'Armazenar dados temporariamente para acesso super rápido',
@@ -57,7 +57,7 @@ export const informaticaStages = {
     {
       id: 'inf-1-5',
       badge: 'COMPONENTE DO PC',
-      visual: { type: 'pc-item', icon: '💾', image: '/images/questoes/informatica/ssd.jpg', alt: 'Unidade SSD', title: 'SSD (Unidade de Estado Sólido)', tag: 'Armazenamento' },
+      visual: { type: 'pc-item', icon: '💾', image: '/images/hardware/ssd.png', alt: 'Unidade SSD', title: 'SSD (Unidade de Estado Sólido)', tag: 'Armazenamento' },
       prompt: 'Qual é a grande vantagem do SSD em relação a um HD antigo?',
       options: [
         'Ele substitui o monitor',
@@ -71,7 +71,7 @@ export const informaticaStages = {
     {
       id: 'inf-1-6',
       badge: 'COMPONENTE DO PC',
-      visual: { type: 'pc-item', icon: '🔌', image: '/images/questoes/informatica/placa-mae.jpg', alt: 'Placa-mãe de computador', title: 'Placa-Mãe', tag: 'Base do computador' },
+      visual: { type: 'pc-item', icon: '🔌', image: '/images/hardware/placa-mae.png', alt: 'Placa-mãe de computador', title: 'Placa-Mãe', tag: 'Base do computador' },
       prompt: 'O que a Placa-Mãe faz dentro do gabinete?',
       options: [
         'Conecta e integra todas as peças (CPU, RAM, SSD e portas)',
@@ -85,7 +85,7 @@ export const informaticaStages = {
     {
       id: 'inf-1-7',
       badge: 'PERIFÉRICOS',
-      visual: { type: 'pc-item', icon: '⌨️', image: '/images/questoes/informatica/perifericos.jpg', alt: 'Teclado e microfone periféricos', title: 'Teclado e Microfone', tag: 'Enviam dados ao PC' },
+      visual: { type: 'pc-item', icon: '⌨️', image: '/images/hardware/teclado.png', alt: 'Teclado de computador', title: 'Teclado e Microfone', tag: 'Enviam dados ao PC' },
       prompt: 'Teclado e microfone enviam informações PARA DENTRO do computador. Eles são periféricos de:',
       options: ['Saída', 'Entrada', 'Armazenamento em nuvem', 'Energia'],
       correctIndex: 1,
@@ -103,7 +103,7 @@ export const informaticaStages = {
     {
       id: 'inf-1-9',
       badge: 'COMPONENTE DO PC',
-      visual: { type: 'pc-item', icon: '🎨', title: 'Placa de Vídeo (GPU)', tag: 'Gráficos e jogos 3D' },
+      visual: { type: 'pc-item', icon: '🎨', image: '/images/hardware/placa-video.png', alt: 'Placa de Vídeo GPU com ventoinhas', title: 'Placa de Vídeo (GPU)', tag: 'Gráficos e jogos 3D' },
       prompt: 'Qual peça é especializada em processar gráficos, vídeos e jogos em 3D?',
       options: ['Placa de Vídeo (GPU)', 'Fonte de energia', 'Teclado numérico', 'Cabo de rede'],
       correctIndex: 0,
@@ -112,7 +112,7 @@ export const informaticaStages = {
     {
       id: 'inf-1-10',
       badge: 'COMPONENTE DO PC',
-      visual: { type: 'pc-item', icon: '🔋', title: 'Fonte de Alimentação', tag: 'Energia do gabinete' },
+      visual: { type: 'pc-item', icon: '🔋', image: '/images/hardware/fonte.png', alt: 'Fonte de Alimentação ATX', title: 'Fonte de Alimentação', tag: 'Energia do gabinete' },
       prompt: 'Qual é o papel da Fonte de Alimentação dentro de um computador de mesa?',
       options: [
         'Transformar e distribuir a energia elétrica com segurança para todas as peças',
@@ -126,7 +126,7 @@ export const informaticaStages = {
     {
       id: 'inf-1-11',
       badge: 'REFRIGERAÇÃO',
-      visual: { type: 'pc-item', icon: '🌀', title: 'Cooler / Ventoinha', tag: 'Temperatura sob controle' },
+      visual: { type: 'pc-item', icon: '🌀', image: '/images/hardware/cooler.png', alt: 'Cooler de processador com dissipador', title: 'Cooler / Ventoinha', tag: 'Temperatura sob controle' },
       prompt: 'Para que serve o Cooler (ventoinha e dissipador) preso em cima da CPU?',
       options: [
         'Evitar que o processador superaqueça durante o uso',
@@ -140,7 +140,7 @@ export const informaticaStages = {
     {
       id: 'inf-1-12',
       badge: 'PERIFÉRICOS',
-      visual: { type: 'pc-item', icon: '🖥️', title: 'Monitor e Caixa de Som', tag: 'Mostram resultados ao usuário' },
+      visual: { type: 'pc-item', icon: '🖥️', image: '/images/hardware/monitor.png', alt: 'Monitor widescreen de computador', title: 'Monitor e Caixa de Som', tag: 'Mostram resultados ao usuário' },
       prompt: 'Monitor, projetor e caixas de som mostram resultados DO computador PARA você. Eles são periféricos de:',
       options: ['Entrada', 'Saída', 'Processamento', 'Refrigeração'],
       correctIndex: 1,
@@ -195,7 +195,7 @@ export const informaticaStages = {
     {
       id: 'inf-1-17',
       badge: 'MEMÓRIA DO PC',
-      visual: { type: 'pc-item', icon: '⚡', title: 'Quando a luz acaba...', tag: 'RAM vs. SSD' },
+      visual: { type: 'pc-item', icon: '⚡', image: '/images/hardware/ram.png', alt: 'Pente de Memória RAM', title: 'Quando a luz acaba...', tag: 'RAM vs. SSD' },
       prompt: 'Se faltar energia enquanto você usa o computador, o que acontece com os dados que estavam apenas na Memória RAM?',
       options: [
         'Ficam gravados na RAM para sempre',

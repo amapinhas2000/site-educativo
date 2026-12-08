@@ -15,11 +15,16 @@ function RetroImageBox({
 }) {
   const [imgFailed, setImgFailed] = useState(false);
   const showImage = Boolean(src) && !imgFailed;
+  const isStudioHardware = Boolean(src && src.startsWith('/images/hardware/'));
 
   return (
     <div
       className={`${sizeClass} rounded-2xl border-[3.5px] border-[#0C1530] shadow-[0_4px_0_#0C1530] overflow-hidden flex items-center justify-center shrink-0 ${
-        showImage ? 'bg-[#0C1530]' : fallbackBgClass
+        showImage
+          ? isStudioHardware
+            ? 'bg-white p-1.5'
+            : 'bg-[#0C1530]'
+          : fallbackBgClass
       }`}
     >
       {showImage ? (
@@ -28,7 +33,7 @@ function RetroImageBox({
           alt={alt}
           loading="lazy"
           onError={() => setImgFailed(true)}
-          className="w-full h-full object-cover"
+          className={`w-full h-full ${isStudioHardware ? 'object-contain' : 'object-cover'}`}
         />
       ) : (
         <span className={`${emojiSizeClass} leading-none select-none`} aria-hidden="true">
@@ -56,7 +61,7 @@ export function QuestionVisual({ visual }) {
             src={visual.image}
             alt={visual.alt || visual.title}
             fallbackEmoji={visual.icon}
-            sizeClass="w-20 h-20 sm:w-24 sm:h-24"
+            sizeClass="w-24 h-24 sm:w-28 sm:h-28"
             fallbackBgClass="bg-[#0038A8]"
             emojiSizeClass="text-4xl"
           />
