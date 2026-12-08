@@ -260,7 +260,7 @@ export function WorldNav({ activeTab, onSelectTab, onStartLightning, playerProgr
           <div className="h-[1.5px] flex-1 bg-white/15 rounded-full" />
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-1.5">
+        <div className="flex flex-wrap items-center justify-center gap-1.5">
           {practicalGames.map((game) => {
             const Icon = game.icon;
             const isActive = activeTab === game.id;
@@ -273,17 +273,17 @@ export function WorldNav({ activeTab, onSelectTab, onStartLightning, playerProgr
                   onSelectTab(game.id);
                 }}
                 title={game.title}
-                className={`btn-n64 px-2.5 py-1.5 text-[10px] sm:text-[11px] font-arcade justify-between ${
+                className={`btn-n64 px-2.5 py-1.5 text-[10px] sm:text-[11px] font-arcade whitespace-nowrap ${
                   isActive ? game.activeClass : `btn-n64-white ${game.idleRing}`
                 }`}
               >
-                <span className="inline-flex items-center gap-1.5 min-w-0">
+                <span className="inline-flex items-center gap-1.5">
                   <Icon
                     className={`w-3.5 h-3.5 shrink-0 ${
                       isActive ? 'text-[#FFD700]' : game.iconColor
                     }`}
                   />
-                  <span className="truncate">{game.label}</span>
+                  <span>{game.label}</span>
                 </span>
                 <span
                   className={`shrink-0 px-1.5 py-0.5 rounded-md text-[9px] font-black border ${

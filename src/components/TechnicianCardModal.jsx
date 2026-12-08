@@ -289,7 +289,7 @@ function downloadCardAsPng(player, profile) {
   ctx.fillText('OFICIAL', 0, 14);
   ctx.restore();
 
-  // Bloco do Avatar (esquerda)
+  // Bloco do Avatar (esquerda) com ícone retrô de capacete/robô + iniciais
   const avatarInfo = AVATARS.find((a) => a.id === player?.avatarId) || AVATARS[0];
   drawRoundedRect(ctx, 58, 192, 148, 148, 26);
   ctx.fillStyle = avatarInfo?.bg || '#2563EB';
@@ -298,15 +298,45 @@ function downloadCardAsPng(player, profile) {
   ctx.strokeStyle = '#0C1530';
   ctx.stroke();
 
-  // Emblema estilizado do avatar dentro do quadrado
+  // Ícone retrô de capacete/robô acima das iniciais
+  ctx.save();
+  ctx.strokeStyle = '#0C1530';
+  ctx.lineWidth = 3.5;
+  // Antena
+  ctx.beginPath();
+  ctx.moveTo(132, 206);
+  ctx.lineTo(132, 217);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(132, 204, 4.5, 0, Math.PI * 2);
+  ctx.fillStyle = '#FFD700';
+  ctx.fill();
+  ctx.stroke();
+  // Cabeça / Capacete retrô
+  drawRoundedRect(ctx, 102, 217, 60, 42, 12);
+  ctx.fillStyle = '#F8FAFC';
+  ctx.fill();
+  ctx.stroke();
+  // Visor escuro + olhos luminosos
+  drawRoundedRect(ctx, 110, 226, 44, 18, 6);
+  ctx.fillStyle = '#0C1530';
+  ctx.fill();
+  ctx.fillStyle = '#22E584';
+  ctx.beginPath();
+  ctx.arc(122, 235, 3.8, 0, Math.PI * 2);
+  ctx.arc(142, 235, 3.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Iniciais + nome do avatar abaixo do ícone retrô
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = 'bold 62px "Arial Black", sans-serif';
+  ctx.font = 'bold 30px "Arial Black", sans-serif';
   ctx.textAlign = 'center';
   const initials = (player?.username || 'A').slice(0, 2).toUpperCase();
-  ctx.fillText(initials, 132, 276);
-  ctx.font = 'bold 14px Arial, sans-serif';
+  ctx.fillText(initials, 132, 296);
+  ctx.font = 'bold 12px Arial, sans-serif';
   ctx.fillStyle = '#FFD700';
-  ctx.fillText((avatarInfo?.name || 'JOGADOR').toUpperCase().slice(0, 12), 132, 316);
+  ctx.fillText((avatarInfo?.name || 'JOGADOR').toUpperCase().slice(0, 12), 132, 322);
   ctx.textAlign = 'left';
 
   // Nome, Nível e XP do jogador

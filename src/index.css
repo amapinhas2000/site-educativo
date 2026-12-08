@@ -524,6 +524,15 @@ html[data-theme="dark"] body {
   color: #60A5FA !important;
 }
 
+[data-theme="dark"] .text-\[\#1E3A8A\] {
+  color: #93C5FD !important;
+}
+
+[data-theme="dark"] .bg-\[\#DBEAFE\],
+[data-theme="dark"] .bg-\[\#DBEAFE\] * {
+  color: #0C1530 !important;
+}
+
 /* Preserva texto escuro legível dentro de botões/badges amarelos e pastéis de destaque */
 [data-theme="dark"] .btn-n64-yellow,
 [data-theme="dark"] .btn-n64-yellow *,

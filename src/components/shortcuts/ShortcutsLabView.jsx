@@ -8,9 +8,11 @@ import {
   Heart,
   Keyboard,
   Lightbulb,
+  Pause,
   Play,
   RotateCcw,
   Save,
+  Smartphone,
   Sparkles,
   Timer,
   Zap,
@@ -51,6 +53,8 @@ export function ShortcutsLabView({ currentPlayer, onSaveShortcutsResult, onExit 
   const [feedbackMsg, setFeedbackMsg] = useState('');
   const [showHint, setShowHint] = useState(false);
   const [shaking, setShaking] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [showTouchBar, setShowTouchBar] = useState(false);
 
   // Pontuação, vidas e cronômetro
   const [hearts, setHearts] = useState(MAX_HEARTS);
@@ -115,6 +119,7 @@ export function ShortcutsLabView({ currentPlayer, onSaveShortcutsResult, onExit 
     setScore(0);
     setCorrectSteps(0);
     setWrongSteps(0);
+    setPaused(false);
     setResultSummary(null);
     setupMissionVisuals(list[0], lvl);
     setMode('playing');
@@ -163,7 +168,15 @@ export function ShortcutsLabView({ currentPlayer, onSaveShortcutsResult, onExit 
 
   const triggerStepAction = (key) => {
     const s = stateRef.current;
-    if (!s.currentMission || !s.currentStep || s.missionCompleteFlash || finishedRef.current) return;
+    if (
+      !s.currentMission ||
+      !s.currentStep ||
+      s.missionCompleteFlash ||
+      s.paused ||
+      finishedRef.current
+    ) {
+      return;
+    }
 
     const expected = s.currentStep.key;
     setLastPressedKey(key.toUpperCase());
@@ -268,6 +281,7 @@ export function ShortcutsLabView({ currentPlayer, onSaveShortcutsResult, onExit 
       wrongSteps,
       hearts,
       timeLeftMs,
+      paused,
     };
   }, [
     currentLevel,
@@ -286,6 +300,7 @@ export function ShortcutsLabView({ currentPlayer, onSaveShortcutsResult, onExit 
     wrongSteps,
     hearts,
     timeLeftMs,
+    paused,
   ]);
 
   useEffect(() => {
@@ -338,7 +353,7 @@ export function ShortcutsLabView({ currentPlayer, onSaveShortcutsResult, onExit 
 
   // Cronômetro suave para o Nível 3 (Corrida dos Atalhos)
   useEffect(() => {
-    if (mode !== 'playing' || !currentLevel.timed || missionCompleteFlash) return undefined;
+    if (mode !== 'playing' || !currentLevel.timed || missionCompleteFlash || paused) return undefined;
 
     const interval = setInterval(() => {
       setTimeLeftMs((prev) => {
@@ -368,7 +383,7 @@ export function ShortcutsLabView({ currentPlayer, onSaveShortcutsResult, onExit 
 
     return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, currentLevel.timed, missionCompleteFlash, missionIdx]);
+  }, [mode, currentLevel.timed, missionCompleteFlash, missionIdx, paused]);
 
   // =========================================================
   // TELA 1: HUB + MANUAL VISUAL DE ATALHOS (TERMINAL ESCURO)
@@ -653,7 +668,39 @@ export function ShortcutsLabView({ currentPlayer, onSaveShortcutsResult, onExit 
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          {currentLevel.timed && (
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                setPaused((p) => !p);
+              }}
+              className={`btn-n64 px-2.5 py-1 text-[11px] font-arcade ${
+                paused ? 'btn-n64-green' : 'btn-n64-yellow'
+              }`}
+              title={paused ? 'Continuar cronômetro' : 'Pausar cronômetro'}
+            >
+              {paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+              <span>{paused ? 'CONTINUAR' : 'PAUSAR'}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playClick();
+              setShowTouchBar((v) => !v);
+            }}
+            className="btn-n64 btn-n64-white px-2.5 py-1 text-[11px] font-arcade"
+            title="Exibir ou ocultar botões clicáveis de atalho para celular/tablet"
+          >
+            <Smartphone className="w-3.5 h-3.5 text-[#0038A8]" />
+            <span className="hidden sm:inline">
+              {showTouchBar ? 'OCULTAR BOTÕES' : 'BOTÕES NA TELA'}
+            </span>
+          </button>
+
           {currentLevel.timed && (
             <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white/10 border border-white/20">
               {[0, 1, 2].map((i) => (
@@ -694,9 +741,32 @@ export function ShortcutsLabView({ currentPlayer, onSaveShortcutsResult, onExit 
               style={{ width: `${timerPercent}%` }}
             />
           </div>
-          <span className="font-arcade text-xs text-[#FFD700] w-12 text-right">
-            {(timeLeftMs / 1000).toFixed(1)}s
+          <span className="font-arcade text-xs text-[#FFD700] w-16 text-right">
+            {paused ? 'PAUSA' : `${(timeLeftMs / 1000).toFixed(1)}s`}
           </span>
+        </div>
+      )}
+
+      {/* Barra opcional de botões clicáveis na tela (apoio para tablet/celular) */}
+      {showTouchBar && (
+        <div className="terminal-tips-box p-3 space-y-2">
+          <div className="text-[11px] font-extrabold text-[#38BDF8]">
+            📱 Botões de Atalho na Tela (toque para acionar se estiver sem teclado físico):
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {SHORTCUT_MANUAL.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                disabled={paused}
+                onClick={() => triggerStepAction(item.key)}
+                className="btn-n64 btn-n64-blue px-2.5 py-1.5 text-[11px] font-arcade"
+              >
+                <span>{item.emoji}</span>
+                <span>{item.combo}</span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
