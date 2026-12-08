@@ -35,7 +35,7 @@ function PartPhotoThumb({ partId, alt, sizeClass = 'w-14 h-14', svgSize = 44 }) 
 
   return (
     <div
-      className={`${sizeClass} rounded-xl bg-white border-2 border-[#0C1530]/20 flex items-center justify-center p-1 overflow-hidden shrink-0 shadow-xs`}
+      className={`${sizeClass} hardware-photo-frame rounded-xl bg-white border-2 border-[#0C1530]/20 flex items-center justify-center p-1 overflow-hidden shrink-0 shadow-xs`}
     >
       {src && !imgFailed ? (
         <img
@@ -274,11 +274,11 @@ export function BuildPCGameView({
           </div>
         </div>
 
-        {/* CARTÃO DE DICAS RÁPIDAS DAS 7 PEÇAS */}
-        <div className="card-n64 p-4 sm:p-5 mb-5 bg-gradient-to-r from-[#FFFBEB] to-[#EFF6FF]">
+        {/* CARTÃO DE DICAS RÁPIDAS DAS 7 PEÇAS (Estilo Terminal Retrô Escuro) */}
+        <div className="terminal-tips-box p-4 sm:p-5 mb-5">
           <div className="flex items-center gap-2 mb-3">
-            <BookOpen className="w-5 h-5 text-[#0038A8]" />
-            <h3 className="font-arcade text-sm sm:text-base text-[#0038A8]">
+            <BookOpen className="w-5 h-5 text-[#38BDF8]" />
+            <h3 className="font-arcade text-sm sm:text-base text-[#FFD700]">
               DICAS RÁPIDAS — CONHEÇA AS 7 PEÇAS DO COMPUTADOR
             </h3>
           </div>
@@ -286,7 +286,7 @@ export function BuildPCGameView({
             {PC_PARTS.map((part) => (
               <div
                 key={part.id}
-                className="p-2.5 rounded-2xl bg-white border-2 border-[#0C1530]/25 flex flex-col items-center text-center shadow-sm"
+                className="terminal-tip-item p-2.5 flex flex-col items-center text-center"
               >
                 <PartPhotoThumb
                   partId={part.id}
@@ -294,10 +294,10 @@ export function BuildPCGameView({
                   sizeClass="w-16 h-14"
                   svgSize={40}
                 />
-                <div className="font-arcade text-[11px] text-[#0C1530] mt-1.5 leading-tight">
+                <div className="font-arcade text-[11px] text-[#38BDF8] mt-1.5 leading-tight">
                   {part.shortName}
                 </div>
-                <div className="text-[10px] font-bold text-slate-600 mt-0.5 leading-snug">
+                <div className="text-[10px] font-bold text-slate-300 mt-0.5 leading-snug">
                   {part.roleSummary}
                 </div>
               </div>

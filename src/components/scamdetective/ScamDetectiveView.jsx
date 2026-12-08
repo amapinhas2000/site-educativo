@@ -634,11 +634,11 @@ export function ScamDetectiveView({ currentPlayer, onSaveDetectiveResult, onExit
           </div>
         </div>
 
-        {/* Manual do Detetive — 4 Regras de Ouro */}
-        <div className="panel-n64 p-4 bg-[#FFFDF4]">
+        {/* Manual do Detetive — 4 Regras de Ouro (Estilo Terminal Retrô Escuro) */}
+        <div className="terminal-tips-box p-4">
           <div className="flex items-center gap-2 mb-3">
-            <BookOpen className="w-5 h-5 text-[#0038A8]" />
-            <h2 className="font-arcade text-sm sm:text-base text-[#0C1530]">
+            <BookOpen className="w-5 h-5 text-[#38BDF8]" />
+            <h2 className="font-arcade text-sm sm:text-base text-[#FFD700]">
               MANUAL DO DETETIVE — 4 REGRAS DE OURO ANTES DE COMEÇAR
             </h2>
           </div>
@@ -647,19 +647,19 @@ export function ScamDetectiveView({ currentPlayer, onSaveDetectiveResult, onExit
             {DETECTIVE_MANUAL_RULES.map((rule, idx) => (
               <div
                 key={rule.id}
-                className="rounded-2xl border-3 border-[#0C1530] bg-white overflow-hidden shadow-[0_4px_0_#0C1530] flex flex-col"
+                className="terminal-tip-item overflow-hidden flex flex-col"
               >
                 <div
-                  className={`bg-gradient-to-r ${rule.color} text-white px-3 py-1.5 flex items-center justify-between border-b-2 border-[#0C1530]`}
+                  className={`bg-gradient-to-r ${rule.color} text-white px-3 py-1.5 flex items-center justify-between border-b border-slate-700`}
                 >
                   <span className="font-arcade text-[10px]">REGRA #{idx + 1}</span>
                   <span className="text-lg leading-none">{rule.emoji}</span>
                 </div>
                 <div className="p-3 flex-1">
-                  <h3 className="font-extrabold text-xs sm:text-sm text-[#0C1530] leading-snug">
+                  <h3 className="font-extrabold text-xs sm:text-sm text-slate-100 leading-snug">
                     {rule.title}
                   </h3>
-                  <p className="text-xs font-semibold text-slate-600 mt-1 leading-relaxed">
+                  <p className="text-xs font-semibold text-slate-300 mt-1 leading-relaxed">
                     {rule.text}
                   </p>
                 </div>
@@ -949,17 +949,17 @@ export function ScamDetectiveView({ currentPlayer, onSaveDetectiveResult, onExit
       </div>
 
       {showManual && (
-        <div className="panel-n64 bg-[#FFFDF4] p-3 border-3 border-[#0038A8]">
+        <div className="terminal-tips-box p-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
             {DETECTIVE_MANUAL_RULES.map((rule) => (
               <div
                 key={rule.id}
-                className="rounded-xl border-2 border-[#0C1530] bg-white p-2.5 text-xs"
+                className="terminal-tip-item p-2.5 text-xs"
               >
-                <div className="font-extrabold text-[#0C1530]">
+                <div className="font-extrabold text-[#FFD700]">
                   {rule.emoji} {rule.title}
                 </div>
-                <p className="text-[11px] font-semibold text-slate-600 mt-0.5 leading-snug">
+                <p className="text-[11px] font-semibold text-slate-300 mt-0.5 leading-snug">
                   {rule.text}
                 </p>
               </div>

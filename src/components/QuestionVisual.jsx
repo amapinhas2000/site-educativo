@@ -22,7 +22,7 @@ function RetroImageBox({
       className={`${sizeClass} rounded-2xl border-[3.5px] border-[#0C1530] shadow-[0_4px_0_#0C1530] overflow-hidden flex items-center justify-center shrink-0 ${
         showImage
           ? isStudioHardware
-            ? 'bg-white p-1.5'
+            ? 'hardware-photo-frame bg-white p-1.5'
             : 'bg-[#0C1530]'
           : fallbackBgClass
       }`}

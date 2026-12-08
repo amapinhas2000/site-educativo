@@ -76,16 +76,16 @@ grant all on table public.saber64_live_participants to anon, authenticated;
 grant all on table public.saber64_custom_quizzes to anon, authenticated;
 
 -- 6. Habilitar Realtime
-a\do $$
-begin
-  if not exists (
-    select 1 from pg_publication_tables
-    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'saber64_players'
-  ) then
-    alter publication supabase_realtime add table public.saber64_players;
-  end if;
+  a\do $$
+  begin
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'saber64_players'
+    ) then
+      alter publication supabase_realtime add table public.saber64_players;
+    end if;
 
-  if not exists (
+    if not exists (
     select 1 from pg_publication_tables
     where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'saber64_live_rooms'
   ) then

@@ -567,17 +567,17 @@ export function TypingGameView({
             </div>
           </div>
 
-          <div className="p-4 sm:p-5 rounded-2xl bg-[#EFF6FF] border-[3px] border-[#0038A8] space-y-3">
-            <h3 className="font-arcade text-sm sm:text-base text-[#0038A8]">
+          <div className="terminal-tips-box p-4 sm:p-5 space-y-3">
+            <h3 className="font-arcade text-sm sm:text-base text-[#FFD700]">
               💡 {activeLevel.briefing.title}
             </h3>
-            <ul className="space-y-2">
+            <ul className="space-y-2 text-slate-200">
               {activeLevel.briefing.bullets.map((tip, idx) => (
                 <li
                   key={idx}
-                  className="flex items-start gap-2.5 text-sm font-bold text-[#0C1530]"
+                  className="terminal-tip-item p-2.5 flex items-start gap-2.5 text-sm font-bold text-slate-100"
                 >
-                  <span className="w-6 h-6 rounded-lg bg-[#FFD700] border-2 border-[#0C1530] font-arcade text-xs flex items-center justify-center shrink-0 mt-0.5">
+                  <span className="w-6 h-6 rounded-lg bg-[#FFD700] border-2 border-[#0C1530] text-[#0C1530] keep-dark-ink font-arcade text-xs flex items-center justify-center shrink-0 mt-0.5">
                     {idx + 1}
                   </span>
                   <span>{tip}</span>

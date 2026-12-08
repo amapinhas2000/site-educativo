@@ -50,7 +50,7 @@ function HardwarePhoto({ item, sizeClass = 'h-32', svgSize = 60 }) {
 
   return (
     <div
-      className={`w-full ${sizeClass} rounded-xl bg-white border-2 border-slate-200 flex items-center justify-center p-2 overflow-hidden relative`}
+      className={`w-full ${sizeClass} hardware-photo-frame rounded-xl bg-white border-2 border-slate-200 flex items-center justify-center p-2 overflow-hidden relative`}
     >
       {!failed ? (
         <img
@@ -294,30 +294,30 @@ export function HardwareGuideView({
                 svgSize={96}
               />
 
-              <div className="space-y-3">
-                <div className="rounded-xl border-2 border-[#0C1530] bg-[#EFF6FF] p-3">
-                  <div className="font-arcade text-xs text-[#0038A8] mb-1">
+              <div className="space-y-2.5 terminal-tips-box p-3.5">
+                <div className="terminal-tip-item p-3">
+                  <div className="font-arcade text-xs text-[#38BDF8] mb-1">
                     💡 PARA QUE SERVE?
                   </div>
-                  <p className="text-xs sm:text-sm font-bold text-slate-800 leading-relaxed">
+                  <p className="text-xs sm:text-sm font-bold text-slate-100 leading-relaxed">
                     {selectedItem.whatIs}
                   </p>
                 </div>
 
-                <div className="rounded-xl border-2 border-[#0C1530] bg-[#FEF3C7] p-3">
-                  <div className="font-arcade text-xs text-[#92400E] mb-1">
+                <div className="terminal-tip-item p-3">
+                  <div className="font-arcade text-xs text-[#FFD700] mb-1">
                     👀 COMO RECONHECER NA VIDA REAL?
                   </div>
-                  <p className="text-xs sm:text-sm font-bold text-slate-800 leading-relaxed">
+                  <p className="text-xs sm:text-sm font-bold text-slate-100 leading-relaxed">
                     {selectedItem.howToRecognize}
                   </p>
                 </div>
 
-                <div className="rounded-xl border-2 border-[#0C1530] bg-[#ECFDF5] p-3">
-                  <div className="font-arcade text-xs text-[#065F46] mb-1">
+                <div className="terminal-tip-item p-3">
+                  <div className="font-arcade text-xs text-[#22E584] mb-1">
                     ⚡ NO DIA A DIA
                   </div>
-                  <p className="text-xs sm:text-sm font-bold text-slate-800 leading-relaxed">
+                  <p className="text-xs sm:text-sm font-bold text-slate-100 leading-relaxed">
                     {selectedItem.dailyExample}
                   </p>
                 </div>

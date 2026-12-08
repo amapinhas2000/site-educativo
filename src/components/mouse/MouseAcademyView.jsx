@@ -684,25 +684,25 @@ export function MouseAcademyView({ currentPlayer, onSaveMouseResult, onExit }) {
             </button>
           </div>
 
-          <div className="p-5 flex flex-col sm:flex-row items-center gap-5 bg-[#FFFDF4]">
-            <div className="p-3 rounded-2xl bg-white border-3 border-[#0C1530] shadow-[0_4px_0_#0C1530]">
+          <div className="p-5 flex flex-col sm:flex-row items-center gap-5 bg-[#0F172A] text-slate-100">
+            <div className="p-3 rounded-2xl bg-[#1E293B] border-2 border-[#334155]">
               <MouseIllustrationSVG highlight={currentStage.mouseHighlight} size={115} />
             </div>
 
             <div className="space-y-3 text-center sm:text-left flex-1">
-              <div className="inline-block px-3 py-1 rounded-full bg-[#0C1530] text-[#FFD700] font-arcade text-xs">
+              <div className="inline-block px-3 py-1 rounded-full bg-[#1E293B] border border-[#38BDF8]/60 text-[#FFD700] font-arcade text-xs">
                 {currentStage.actionLabel}
               </div>
-              <h3 className="font-extrabold text-base text-[#0C1530]">
+              <h3 className="font-extrabold text-base text-[#38BDF8]">
                 {currentStage.briefingTitle}
               </h3>
-              <p className="text-sm font-bold text-slate-700 leading-relaxed">
+              <p className="text-sm font-bold text-slate-200 leading-relaxed">
                 {currentStage.briefingText}
               </p>
-              <div className="p-2.5 rounded-xl bg-sky-50 border-2 border-sky-200 text-xs font-bold text-sky-900">
+              <div className="p-2.5 rounded-xl bg-[#1E293B] border border-[#334155] text-xs font-bold text-sky-200">
                 💻 <strong>Dica para Notebook:</strong> {currentStage.touchpadTip}
               </div>
-              <div className="text-xs font-extrabold text-slate-500">
+              <div className="text-xs font-extrabold text-slate-400">
                 ⏱️ Tempo limite: {currentStage.timeLimitSec} segundos
               </div>
             </div>

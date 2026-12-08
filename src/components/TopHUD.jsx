@@ -1,5 +1,5 @@
 import React from 'react';
-import { Volume2, VolumeX, LogOut, Settings, Zap } from 'lucide-react';
+import { Volume2, VolumeX, LogOut, Settings, Zap, Sun, Moon } from 'lucide-react';
 import { N64Emblem, PowerStar, RetroAvatar } from './N64Art';
 import { computePlayerStats } from '../utils/levelSystem';
 import { soundEngine } from '../utils/soundEngine';
@@ -8,6 +8,8 @@ export function TopHUD({
   player,
   muted,
   onToggleMute,
+  theme = 'light',
+  onToggleTheme,
   onLogout,
   onOpenTeacherMode,
   onGoHome,
@@ -93,8 +95,29 @@ export function TopHUD({
             </div>
           </div>
 
-          {/* Direita: Som + Modo Professor + Sair */}
+          {/* Direita: Tema + Som + Modo Professor + Sair */}
           <div className="flex items-center gap-1.5 sm:gap-2 order-2 lg:order-3 shrink-0">
+            {onToggleTheme && (
+              <button
+                type="button"
+                onClick={onToggleTheme}
+                className={`btn-n64 px-2.5 sm:px-3 py-2 text-xs ${
+                  theme === 'dark' ? 'btn-n64-yellow' : 'btn-n64-white'
+                }`}
+                title={theme === 'dark' ? 'Mudar para Modo Claro' : 'Mudar para Modo Escuro'}
+                aria-label="Alternar tema claro e escuro"
+              >
+                {theme === 'dark' ? (
+                  <Sun className="w-4 h-4" />
+                ) : (
+                  <Moon className="w-4 h-4 text-[#0038A8]" />
+                )}
+                <span className="hidden sm:inline">
+                  {theme === 'dark' ? 'Claro' : 'Escuro'}
+                </span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={onToggleMute}

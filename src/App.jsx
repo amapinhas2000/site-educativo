@@ -91,7 +91,35 @@ export default function App() {
     }
   });
   const [muted, setMuted] = useState(() => soundEngine.isMuted());
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('saber64_theme') === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
   const [teacherOpen, setTeacherOpen] = useState(false);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.setAttribute('data-theme', 'dark');
+      root.classList.add('dark');
+    } else {
+      root.removeAttribute('data-theme');
+      root.classList.remove('dark');
+    }
+    try {
+      localStorage.setItem('saber64_theme', theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
+
+  const handleToggleTheme = () => {
+    soundEngine.playClick();
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
 
   const visiblePlayers = hideDemoProfiles ? players.filter((p) => !p.isDemo) : players;
   const visibleRanking = hideDemoProfiles ? ranking.filter((p) => !p.isDemo) : ranking;
@@ -312,6 +340,8 @@ export default function App() {
             onRegister={handleRegister}
             muted={muted}
             onToggleMute={handleToggleMute}
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
             onOpenTeacherMode={() => setTeacherOpen(true)}
             onOpenLiveArena={() => setGuestArenaOpen(true)}
           />
@@ -323,6 +353,8 @@ export default function App() {
             player={currentPlayer}
             muted={muted}
             onToggleMute={handleToggleMute}
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
             onLogout={handleLogout}
             onOpenTeacherMode={() => setTeacherOpen(true)}
             onGoHome={() => {

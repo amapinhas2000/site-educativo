@@ -535,11 +535,11 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
           </div>
         </div>
 
-        {/* Cartão de Dicas — O que é um Algoritmo */}
-        <div className="panel-n64 p-4 bg-[#FFFDF4]">
+        {/* Cartão de Dicas — O que é um Algoritmo (Estilo Terminal Retrô Escuro) */}
+        <div className="terminal-tips-box p-4">
           <div className="flex items-center gap-2 mb-3">
-            <Bot className="w-5 h-5 text-[#0038A8]" />
-            <h2 className="font-arcade text-sm sm:text-base text-[#0C1530]">
+            <Bot className="w-5 h-5 text-[#38BDF8]" />
+            <h2 className="font-arcade text-sm sm:text-base text-[#FFD700]">
               MANUAL DO PROGRAMADOR — DICAS ANTES DA FASE 1
             </h2>
           </div>
@@ -548,13 +548,13 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
             {ROBOT_TIPS.map((tip) => (
               <div
                 key={tip.title}
-                className="rounded-2xl border-3 border-[#0C1530] bg-white p-3 shadow-[0_4px_0_#0C1530]"
+                className="terminal-tip-item p-3"
               >
                 <div className="text-xl leading-none mb-1.5">{tip.emoji}</div>
-                <h3 className="font-extrabold text-xs sm:text-sm text-[#0C1530]">
+                <h3 className="font-extrabold text-xs sm:text-sm text-[#38BDF8]">
                   {tip.title}
                 </h3>
-                <p className="text-xs font-semibold text-slate-600 mt-1 leading-relaxed">
+                <p className="text-xs font-semibold text-slate-300 mt-1 leading-relaxed">
                   {tip.text}
                 </p>
               </div>

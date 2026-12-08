@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, UserPlus, LogIn, Sparkles, Volume2, VolumeX, Settings, ShieldCheck, Radio } from 'lucide-react';
+import { Lock, UserPlus, LogIn, Sparkles, Volume2, VolumeX, Settings, ShieldCheck, Radio, Sun, Moon } from 'lucide-react';
 import { N64Emblem, PowerStar, RetroAvatar } from './N64Art';
 import { AVATARS } from '../data/avatars';
 import { soundEngine } from '../utils/soundEngine';
@@ -11,6 +11,8 @@ export function AuthScreen({
   onRegister,
   muted,
   onToggleMute,
+  theme = 'light',
+  onToggleTheme,
   onOpenTeacherMode,
   onOpenLiveArena,
 }) {
@@ -109,6 +111,19 @@ export function AuthScreen({
           >
             <Settings className="w-4 h-4" />
           </button>
+          {onToggleTheme && (
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              className={`btn-n64 px-2.5 sm:px-3 py-2 text-xs sm:text-sm ${
+                theme === 'dark' ? 'btn-n64-yellow' : 'btn-n64-white'
+              }`}
+              title={theme === 'dark' ? 'Mudar para Modo Claro' : 'Mudar para Modo Escuro'}
+            >
+              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4 text-[#0038A8]" />}
+              <span className="hidden sm:inline">{theme === 'dark' ? 'Claro' : 'Escuro'}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onToggleMute}

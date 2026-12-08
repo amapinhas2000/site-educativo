@@ -382,3 +382,196 @@ body {
   border-radius: 999px;
   border: 2px solid #0B1940;
 }
+
+/* ===== PAINEL RETRÔ GENÉRICO ===== */
+.panel-n64 {
+  border: 3.5px solid var(--n64-ink);
+  border-radius: 22px;
+  box-shadow: 0 6px 0 var(--n64-ink), 0 10px 22px rgba(7, 18, 52, 0.28);
+}
+
+/* ===== BLOCOS DE EXPLICAÇÃO / MANUAL / DICAS (ESTILO TERMINAL RETRÔ ESCURO) ===== */
+.terminal-tips-box {
+  background: linear-gradient(180deg, #0F172A 0%, #0B1220 100%) !important;
+  border: 3px solid #334155 !important;
+  border-radius: 22px;
+  box-shadow:
+    0 6px 0 #020617,
+    inset 0 1px 0 rgba(56, 189, 248, 0.25) !important;
+  color: #F1F5F9 !important;
+  cursor: default;
+}
+
+.terminal-tip-item {
+  background: #1E293B !important;
+  border: 2px solid #334155 !important;
+  border-radius: 16px;
+  box-shadow: none !important;
+  color: #F1F5F9 !important;
+  cursor: default;
+}
+
+/* Moldura branca preservada exclusivamente para fotos reais de estúdio de hardware */
+.hardware-photo-frame {
+  background-color: #FFFFFF !important;
+  border-color: rgba(12, 21, 48, 0.22) !important;
+}
+
+/* ===== MODO ESCURO GLOBAL ([data-theme="dark"]) ===== */
+html[data-theme="dark"],
+html[data-theme="dark"] body {
+  background-color: #0B1120;
+  color: #F8FAFC;
+}
+
+[data-theme="dark"] .n64-backdrop {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.14) 0%, transparent 40%),
+    radial-gradient(circle at 82% 18%, rgba(255, 215, 0, 0.08) 0%, transparent 38%),
+    linear-gradient(180deg, #070B14 0%, #0B1120 45%, #0F172A 100%);
+}
+
+[data-theme="dark"] .n64-grid-floor::before {
+  background-image:
+    linear-gradient(to right, rgba(56, 189, 248, 0.12) 2px, transparent 2px),
+    linear-gradient(to bottom, rgba(56, 189, 248, 0.12) 2px, transparent 2px);
+}
+
+[data-theme="dark"] .card-n64 {
+  background: #111827;
+  border-color: #334155;
+  color: #F8FAFC;
+  box-shadow:
+    0 7px 0 #020617,
+    0 12px 26px rgba(0, 0, 0, 0.55),
+    inset 0 2px 0 rgba(148, 163, 184, 0.15);
+}
+
+[data-theme="dark"] .card-n64-dark {
+  background: linear-gradient(180deg, #0F172A 0%, #090E1A 100%);
+  border-color: #334155;
+  box-shadow:
+    0 7px 0 #020617,
+    0 14px 28px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(148, 163, 184, 0.2);
+}
+
+[data-theme="dark"] .panel-n64 {
+  border-color: #334155;
+  box-shadow: 0 6px 0 #020617, 0 10px 24px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="dark"] .panel-n64.bg-white,
+[data-theme="dark"] .panel-n64.bg-\[\#FFFDF4\] {
+  background-color: #111827 !important;
+  color: #F8FAFC;
+}
+
+/* Botões brancos viram superfícies escuras nítidas; botões coloridos N64 ficam intactos */
+[data-theme="dark"] .btn-n64-white {
+  background: linear-gradient(180deg, #1E293B 0%, #0F172A 100%);
+  color: #F8FAFC;
+  border-color: #475569;
+  box-shadow:
+    0 5px 0 #020617,
+    inset 0 2px 0 rgba(148, 163, 184, 0.2),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="dark"] .btn-n64-white:hover:not(:disabled) {
+  background: linear-gradient(180deg, #273449 0%, #162032 100%);
+  border-color: #64748B;
+}
+
+/* Superfícies claras internas dos cartões, modais e formulários */
+[data-theme="dark"] .bg-white:not(.hardware-photo-frame):not(.btn-n64-yellow),
+[data-theme="dark"] .bg-white\/90:not(.hardware-photo-frame),
+[data-theme="dark"] .bg-white\/80:not(.hardware-photo-frame),
+[data-theme="dark"] .bg-slate-50:not(.hardware-photo-frame),
+[data-theme="dark"] .bg-slate-50\/70:not(.hardware-photo-frame),
+[data-theme="dark"] .bg-\[\#F8FAFC\]:not(.hardware-photo-frame),
+[data-theme="dark"] .bg-\[\#FFFDF4\]:not(.hardware-photo-frame),
+[data-theme="dark"] .bg-\[\#FFFDF7\]:not(.hardware-photo-frame) {
+  background-color: #1E293B !important;
+}
+
+[data-theme="dark"] .bg-slate-100:not(.hardware-photo-frame),
+[data-theme="dark"] .bg-slate-200:not(.hardware-photo-frame),
+[data-theme="dark"] .bg-\[\#EFF6FF\]:not(.hardware-photo-frame),
+[data-theme="dark"] .bg-\[\#EEF4FF\]:not(.hardware-photo-frame),
+[data-theme="dark"] .bg-\[\#FFFBEB\]:not(.hardware-photo-frame),
+[data-theme="dark"] .bg-\[\#FFF7ED\]:not(.hardware-photo-frame) {
+  background-color: #0F172A !important;
+}
+
+/* Textos escuros viram claros no modo escuro (preservando botões amarelos e badges amarelos/claros) */
+[data-theme="dark"] .text-\[\#0C1530\]:not(.btn-n64-yellow):not(.keep-dark-ink),
+[data-theme="dark"] .text-slate-900,
+[data-theme="dark"] .text-slate-800 {
+  color: #F8FAFC !important;
+}
+
+[data-theme="dark"] .text-slate-700,
+[data-theme="dark"] .text-slate-600 {
+  color: #CBD5E1 !important;
+}
+
+[data-theme="dark"] .text-slate-500 {
+  color: #94A3B8 !important;
+}
+
+[data-theme="dark"] .text-\[\#0038A8\] {
+  color: #60A5FA !important;
+}
+
+/* Preserva texto escuro legível dentro de botões/badges amarelos e pastéis de destaque */
+[data-theme="dark"] .btn-n64-yellow,
+[data-theme="dark"] .btn-n64-yellow *,
+[data-theme="dark"] .bg-\[\#FFD700\],
+[data-theme="dark"] .bg-\[\#FFD700\] *,
+[data-theme="dark"] .bg-\[\#FEF3C7\],
+[data-theme="dark"] .bg-\[\#FEF3C7\] *,
+[data-theme="dark"] .bg-\[\#FEF08A\],
+[data-theme="dark"] .bg-\[\#FEF08A\] * {
+  color: #0C1530 !important;
+}
+
+[data-theme="dark"] .bg-\[\#DCFCE7\],
+[data-theme="dark"] .bg-\[\#DCFCE7\] *,
+[data-theme="dark"] .bg-\[\#ECFDF5\],
+[data-theme="dark"] .bg-\[\#ECFDF5\] * {
+  color: #065F46 !important;
+}
+
+[data-theme="dark"] .bg-\[\#FEE2E2\],
+[data-theme="dark"] .bg-\[\#FEE2E2\] *,
+[data-theme="dark"] .bg-\[\#FEF2F2\],
+[data-theme="dark"] .bg-\[\#FEF2F2\] * {
+  color: #991B1B !important;
+}
+
+/* Bordas suaves no modo escuro */
+[data-theme="dark"] .border-slate-200,
+[data-theme="dark"] .border-slate-300 {
+  border-color: #334155 !important;
+}
+
+/* Inputs, selects e textareas legíveis no modo escuro */
+[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background-color: #0F172A !important;
+  color: #F8FAFC !important;
+  border-color: #475569 !important;
+}
+
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: #94A3B8 !important;
+}
+
+/* Molduras das fotos reais de hardware sempre brancas e limpas */
+[data-theme="dark"] .hardware-photo-frame {
+  background-color: #FFFFFF !important;
+  border-color: #475569 !important;
+}
