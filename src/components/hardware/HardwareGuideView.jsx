@@ -23,6 +23,15 @@ import { PcPartSVG } from '../pcbuilder/PcPartSVG';
 import { GoldCoin } from '../N64Art';
 import { soundEngine } from '../../utils/soundEngine';
 
+const HW_VS_SW_QUIZ = [
+  { id: 'q1', emoji: '🖱️', label: 'Mouse', answer: 'hardware', tip: 'Você consegue pegar o mouse na mão — então é HARDWARE!' },
+  { id: 'q2', emoji: '🎮', label: 'Jogo de Corrida', answer: 'software', tip: 'O jogo roda na tela e não dá para pegar na mão — é SOFTWARE!' },
+  { id: 'q3', emoji: '⌨️', label: 'Teclado', answer: 'hardware', tip: 'O teclado é físico e dá para apertar com os dedos — é HARDWARE!' },
+  { id: 'q4', emoji: '🎨', label: 'Programa de Desenho (Paint)', answer: 'software', tip: 'O Paint é um programa dentro do computador — é SOFTWARE!' },
+  { id: 'q5', emoji: '🖥️', label: 'Tela (Monitor)', answer: 'hardware', tip: 'A tela fica na mesa e podemos tocar — é HARDWARE!' },
+  { id: 'q6', emoji: '🌐', label: 'Navegador / YouTube', answer: 'software', tip: 'Sites e aplicativos funcionam na tela — são SOFTWARE!' },
+];
+
 function FallbackPeripheralIcon({ id, size = 56 }) {
   const iconClass = 'text-[#0038A8]';
   switch (id) {
@@ -85,6 +94,29 @@ export function HardwareGuideView({
 }) {
   const [category, setCategory] = useState('all');
   const [selectedItem, setSelectedItem] = useState(null);
+  const [quizIdx, setQuizIdx] = useState(0);
+  const [quizFeedback, setQuizFeedback] = useState(null); // { ok: boolean, text: string } | null
+
+  const currentQuizItem = HW_VS_SW_QUIZ[quizIdx];
+
+  const handleAnswerHwSw = (choice) => {
+    const ok = choice === currentQuizItem.answer;
+    if (ok) {
+      soundEngine.playCorrect(2);
+    } else {
+      soundEngine.playWrong();
+    }
+    setQuizFeedback({
+      ok,
+      text: ok ? `✅ Acertou! ${currentQuizItem.tip}` : `💡 Quase! ${currentQuizItem.tip}`,
+    });
+  };
+
+  const handleNextQuizItem = () => {
+    soundEngine.playClick();
+    setQuizIdx((prev) => (prev + 1) % HW_VS_SW_QUIZ.length);
+    setQuizFeedback(null);
+  };
 
   const studiedMap = currentPlayer?.progress?.hardware || {};
   const studiedCount = HARDWARE_CATALOG.filter((item) => Boolean(studiedMap[item.id])).length;
@@ -169,6 +201,131 @@ export function HardwareGuideView({
               <ArrowLeft className="w-3.5 h-3.5" />
               MUNDOS
             </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Seção Didática: Hardware vs. Software (Explicação Simples + Mini Teste) */}
+      <div className="terminal-tips-box p-4 sm:p-5 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-[#FFD700]" />
+            <h2 className="font-arcade text-sm sm:text-base text-[#FFD700]">
+              HARDWARE vs. SOFTWARE — QUAL É A DIFERENÇA?
+            </h2>
+          </div>
+          <span className="px-2.5 py-0.5 rounded-full bg-[#1E293B] border border-[#38BDF8]/60 text-[10px] font-black text-[#38BDF8]">
+            AULA ZERO • BEM FÁCIL!
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {/* Card Hardware */}
+          <div className="terminal-tip-item p-3.5 space-y-2 border-l-4 border-l-[#22E584]">
+            <div className="flex items-center gap-2">
+              <span className="text-2xl leading-none">🖐️</span>
+              <div>
+                <h3 className="font-arcade text-sm text-[#22E584]">
+                  HARDWARE = VOCÊ PODE TOCAR!
+                </h3>
+                <div className="text-[11px] font-bold text-slate-300">
+                  É o &ldquo;corpo&rdquo; físico do computador
+                </div>
+              </div>
+            </div>
+            <p className="text-xs sm:text-sm font-semibold text-slate-200 leading-relaxed">
+              Tudo aquilo que você consegue <strong>ver e pegar com a mão</strong> é Hardware!
+              Se cair no chão faz barulho, é Hardware!
+            </p>
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
+              {['🖱️ Mouse', '⌨️ Teclado', '🖥️ Monitor', '🗄️ Gabinete', '🎧 Fone', '🧠 Peças internas'].map((ex) => (
+                <span
+                  key={ex}
+                  className="px-2 py-0.5 rounded-lg bg-[#0F172A] border border-[#22E584]/40 text-[11px] font-bold text-[#86EFAC]"
+                >
+                  {ex}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* Card Software */}
+          <div className="terminal-tip-item p-3.5 space-y-2 border-l-4 border-l-[#38BDF8]">
+            <div className="flex items-center gap-2">
+              <span className="text-2xl leading-none">🧠</span>
+              <div>
+                <h3 className="font-arcade text-sm text-[#38BDF8]">
+                  SOFTWARE = OS PROGRAMAS NA TELA!
+                </h3>
+                <div className="text-[11px] font-bold text-slate-300">
+                  São os &ldquo;pensamentos&rdquo;, jogos e aplicativos
+                </div>
+              </div>
+            </div>
+            <p className="text-xs sm:text-sm font-semibold text-slate-200 leading-relaxed">
+              São os <strong>programas, joguinhos e aplicativos</strong> que aparecem funcionando
+              na tela — você enxerga, mas <strong>não dá para pegar com a mão</strong>!
+            </p>
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
+              {['🎮 Jogos', '🎨 Paint', '🌐 Google Chrome', '📝 Word / Docs', '📱 Aplicativos', '📺 YouTube'].map((ex) => (
+                <span
+                  key={ex}
+                  className="px-2 py-0.5 rounded-lg bg-[#0F172A] border border-[#38BDF8]/40 text-[11px] font-bold text-[#7DD3FC]"
+                >
+                  {ex}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Mini Desafio Interativo de 1 Clique */}
+        <div className="rounded-2xl bg-[#0B1220] border-2 border-[#334155] p-3 sm:p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="text-center sm:text-left">
+            <div className="text-[10px] font-black uppercase tracking-wider text-[#FFD700]">
+              🎯 TESTE RÁPIDO ({quizIdx + 1}/{HW_VS_SW_QUIZ.length}) — PRATIQUE AGORA!
+            </div>
+            <div className="font-arcade text-sm sm:text-base text-white mt-0.5">
+              {currentQuizItem.emoji} {currentQuizItem.label} é Hardware ou Software?
+            </div>
+            {quizFeedback && (
+              <div
+                className={`text-xs font-extrabold mt-1 ${
+                  quizFeedback.ok ? 'text-[#22E584]' : 'text-[#FDE047]'
+                }`}
+              >
+                {quizFeedback.text}
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2 shrink-0">
+            {!quizFeedback ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleAnswerHwSw('hardware')}
+                  className="btn-n64 btn-n64-green px-3.5 py-2 text-xs font-arcade"
+                >
+                  🖐️ HARDWARE
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAnswerHwSw('software')}
+                  className="btn-n64 btn-n64-blue px-3.5 py-2 text-xs font-arcade"
+                >
+                  🧠 SOFTWARE
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={handleNextQuizItem}
+                className="btn-n64 btn-n64-yellow px-4 py-2 text-xs font-arcade"
+              >
+                PRÓXIMO EXEMPLO →
+              </button>
+            )}
           </div>
         </div>
       </div>

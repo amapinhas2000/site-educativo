@@ -38,9 +38,16 @@ function generateRandomPin() {
   return String(Math.floor(100000 + Math.random() * 900000));
 }
 
+const DIFFICULTY_STAGES = {
+  facil: [1, 2],
+  medio: [2, 3, 4],
+  dificil: [4, 5],
+};
+
 export function buildQuestionPool({
   source = 'informatica',
   sources = null,
+  difficulty = 'facil',
   count = 10,
   timePerQuestion = 20,
   customQuestions = [],
@@ -68,6 +75,7 @@ export function buildQuestionPool({
   }
 
   let rawPool = [];
+  const allowedStages = DIFFICULTY_STAGES[difficulty] || [1, 2, 3, 4, 5];
 
   activeSources.forEach((srcId) => {
     if (srcId === 'personalizado') {
@@ -76,7 +84,7 @@ export function buildQuestionPool({
     }
     const world = WORLDS.find((w) => w.id === srcId);
     if (!world) return;
-    for (let stage = 1; stage <= 5; stage += 1) {
+    allowedStages.forEach((stage) => {
       const qs = getStageQuestions(world.id, stage);
       qs.forEach((q) => {
         rawPool.push({
@@ -84,7 +92,7 @@ export function buildQuestionPool({
           subjectLabel: `${world.emoji} ${world.subject}`,
         });
       });
-    }
+    });
   });
 
   const selected = shuffleArray(rawPool).slice(0, count);
@@ -163,11 +171,18 @@ function saveLocalRoom(room) {
 }
 
 class LocalArenaAdapter {
-  async createRoom({ source, sources, count, timePerQuestion, customQuestions = [] }) {
+  async createRoom({ source, sources, difficulty = 'facil', count, timePerQuestion, customQuestions = [] }) {
     const rooms = readLocalRooms();
     let pin = generateRandomPin();
     while (rooms[pin]) pin = generateRandomPin();
-    const questions = buildQuestionPool({ source, sources, count, timePerQuestion, customQuestions });
+    const questions = buildQuestionPool({
+      source,
+      sources,
+      difficulty,
+      count,
+      timePerQuestion,
+      customQuestions,
+    });
 
     return saveLocalRoom({
       pin,
@@ -175,6 +190,7 @@ class LocalArenaAdapter {
       config: {
         source,
         sources: sources || [source],
+        difficulty,
         count: questions.length,
         timePerQuestion,
         customQuestions:
@@ -384,6 +400,7 @@ class LocalArenaAdapter {
     const questions = buildQuestionPool({
       source: room.config.source,
       sources: room.config.sources,
+      difficulty: room.config.difficulty || 'facil',
       count: room.config.count,
       timePerQuestion: room.config.timePerQuestion,
       customQuestions: room.config.customQuestions || [],
@@ -528,16 +545,31 @@ class SupabaseArenaAdapter {
     return hydrateSupabaseRoom(roomRow, participants || []);
   }
 
-  async createRoom({ source, sources, count, timePerQuestion, customQuestions = [] }) {
+  async createRoom({ source, sources, difficulty = 'facil', count, timePerQuestion, customQuestions = [] }) {
     if (this._useLocal()) {
-      return localAdapter.createRoom({ source, sources, count, timePerQuestion, customQuestions });
+      return localAdapter.createRoom({
+        source,
+        sources,
+        difficulty,
+        count,
+        timePerQuestion,
+        customQuestions,
+      });
     }
 
     const pin = generateRandomPin();
-    const questions = buildQuestionPool({ source, sources, count, timePerQuestion, customQuestions });
+    const questions = buildQuestionPool({
+      source,
+      sources,
+      difficulty,
+      count,
+      timePerQuestion,
+      customQuestions,
+    });
     const config = {
       source,
       sources: sources || [source],
+      difficulty,
       count: questions.length,
       timePerQuestion,
       customQuestions:
@@ -562,7 +594,14 @@ class SupabaseArenaAdapter {
 
     if (error) {
       this.fallbackToLocal = true;
-      return localAdapter.createRoom({ source, count, timePerQuestion, customQuestions });
+      return localAdapter.createRoom({
+        source,
+        sources,
+        difficulty,
+        count,
+        timePerQuestion,
+        customQuestions,
+      });
     }
 
     return hydrateSupabaseRoom(data, []);
@@ -815,6 +854,7 @@ class SupabaseArenaAdapter {
     const questions = buildQuestionPool({
       source: room.config.source,
       sources: room.config.sources,
+      difficulty: room.config.difficulty || 'facil',
       count: room.config.count,
       timePerQuestion: room.config.timePerQuestion,
       customQuestions: room.config.customQuestions || [],

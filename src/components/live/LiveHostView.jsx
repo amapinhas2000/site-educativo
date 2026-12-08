@@ -48,8 +48,9 @@ const SOURCE_OPTIONS = [
 const WORLD_IDS = WORLDS.map((w) => w.id);
 
 export function LiveHostView({ onExit }) {
-  // Estado de configuração da sala (seleção múltipla de fontes!)
+  // Estado de configuração da sala (seleção múltipla de fontes + dificuldade!)
   const [selectedSources, setSelectedSources] = useState(['informatica']);
+  const [difficulty, setDifficulty] = useState('facil');
   const [questionCount, setQuestionCount] = useState(5);
   const [timePerQuestion, setTimePerQuestion] = useState(20);
   const [customQuestions, setCustomQuestions] = useState([
@@ -355,6 +356,7 @@ export function LiveHostView({ onExit }) {
     const created = await liveArenaService.createRoom({
       source: onlyCustomSelected ? 'personalizado' : selectedSources[0],
       sources: selectedSources,
+      difficulty,
       count: onlyCustomSelected ? customQuestions.length : questionCount,
       timePerQuestion,
       customQuestions,
@@ -496,53 +498,94 @@ export function LiveHostView({ onExit }) {
             </div>
           </div>
 
-          {/* Quantidade e Tempo (sempre visível quando há matérias selecionadas) */}
+          {/* Dificuldade, Quantidade e Tempo (sempre visível quando há matérias selecionadas) */}
           {!onlyCustomSelected && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div className="space-y-4">
               <div>
                 <label className="block font-arcade text-xs sm:text-sm text-[#0C1530] mb-2">
-                  2. QUANTIDADE DE PERGUNTAS:
+                  2. NÍVEL DE DIFICULDADE:
                 </label>
                 <div className="grid grid-cols-3 gap-2.5">
-                  {[5, 10, 15].map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      onClick={() => {
-                        soundEngine.playClick();
-                        setQuestionCount(n);
-                      }}
-                      className={`btn-n64 py-3 font-arcade text-sm ${
-                        questionCount === n ? 'btn-n64-blue' : 'btn-n64-white'
-                      }`}
-                    >
-                      {n} Questões
-                    </button>
-                  ))}
+                  {[
+                    { id: 'facil', label: '🟢 FÁCIL', sub: 'Fases 1 e 2 (Iniciante)', activeClass: 'btn-n64-green' },
+                    { id: 'medio', label: '🟡 MÉDIO', sub: 'Fases 2, 3 e 4', activeClass: 'btn-n64-yellow' },
+                    { id: 'dificil', label: '🔴 DIFÍCIL', sub: 'Fases 4 e 5 (Desafio)', activeClass: 'btn-n64-red' },
+                  ].map((lvl) => {
+                    const active = difficulty === lvl.id;
+                    return (
+                      <button
+                        key={lvl.id}
+                        type="button"
+                        onClick={() => {
+                          soundEngine.playClick();
+                          setDifficulty(lvl.id);
+                        }}
+                        className={`btn-n64 flex-col py-2.5 px-2 text-center ${
+                          active ? `${lvl.activeClass} ring-3 ring-[#FFD700]` : 'btn-n64-white'
+                        }`}
+                      >
+                        <span className="font-arcade text-xs sm:text-sm leading-tight">
+                          {lvl.label}
+                        </span>
+                        <span
+                          className={`text-[10px] font-bold leading-tight mt-0.5 ${
+                            active ? 'opacity-95' : 'text-slate-500'
+                          }`}
+                        >
+                          {lvl.sub}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              <div>
-                <label className="block font-arcade text-xs sm:text-sm text-[#0C1530] mb-2">
-                  3. TEMPO POR QUESTÃO:
-                </label>
-                <div className="grid grid-cols-3 gap-2.5">
-                  {[10, 20, 30].map((sec) => (
-                    <button
-                      key={sec}
-                      type="button"
-                      onClick={() => {
-                        soundEngine.playClick();
-                        setTimePerQuestion(sec);
-                      }}
-                      className={`btn-n64 py-3 font-arcade text-sm ${
-                        timePerQuestion === sec ? 'btn-n64-yellow' : 'btn-n64-white'
-                      }`}
-                    >
-                      <Timer className="w-4 h-4" />
-                      {sec}s
-                    </button>
-                  ))}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                  <label className="block font-arcade text-xs sm:text-sm text-[#0C1530] mb-2">
+                    3. QUANTIDADE DE PERGUNTAS:
+                  </label>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    {[5, 10, 15].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => {
+                          soundEngine.playClick();
+                          setQuestionCount(n);
+                        }}
+                        className={`btn-n64 py-3 font-arcade text-sm ${
+                          questionCount === n ? 'btn-n64-blue' : 'btn-n64-white'
+                        }`}
+                      >
+                        {n} Questões
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-arcade text-xs sm:text-sm text-[#0C1530] mb-2">
+                    4. TEMPO POR QUESTÃO:
+                  </label>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    {[10, 20, 30].map((sec) => (
+                      <button
+                        key={sec}
+                        type="button"
+                        onClick={() => {
+                          soundEngine.playClick();
+                          setTimePerQuestion(sec);
+                        }}
+                        className={`btn-n64 py-3 font-arcade text-sm ${
+                          timePerQuestion === sec ? 'btn-n64-yellow' : 'btn-n64-white'
+                        }`}
+                      >
+                        <Timer className="w-4 h-4" />
+                        {sec}s
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
