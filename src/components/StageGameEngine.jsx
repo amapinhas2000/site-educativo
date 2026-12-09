@@ -595,11 +595,12 @@ export function StageGameEngine({
             <button
               type="button"
               onClick={() => speakTextPTBR(currentQuestion.prompt)}
-              className="btn-n64 btn-n64-yellow !p-2.5 shrink-0"
+              className="btn-n64 btn-n64-yellow px-3 py-2 text-xs font-arcade shrink-0"
               title="Ouvir pergunta em voz alta"
               aria-label="Ouvir pergunta em voz alta"
             >
               <Volume2 className="w-4 h-4" />
+              <span className="hidden sm:inline">OUVIR</span>
             </button>
           )}
         </div>

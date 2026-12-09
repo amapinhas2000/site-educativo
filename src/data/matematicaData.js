@@ -43,31 +43,33 @@ function buildOptions(correctValue) {
 export function generateMathStage(stageNumber) {
   const questions = [];
 
-  // FASE 1: Soma e Subtração (8 contas, 15s)
+  // FASE 1: Contas Bem Fáceis de 1 Dígito (8 contas, tempo generoso 25s)
   if (stageNumber === 1) {
     for (let i = 0; i < 8; i += 1) {
       const isAdd = i % 2 === 0;
-      let a, b, answer, expr;
+      let a, b, answer, expr, promptText;
 
       if (isAdd) {
-        a = randInt(8, 45);
-        b = randInt(5, 35);
+        a = randInt(1, 7);
+        b = randInt(1, 5);
         answer = a + b;
         expr = `${a} + ${b} = ?`;
+        promptText = `Quanto é ${a} mais ${b}?`;
       } else {
-        a = randInt(20, 68);
-        b = randInt(6, a - 4);
+        a = randInt(4, 10);
+        b = randInt(1, a - 1);
         answer = a - b;
         expr = `${a} − ${b} = ?`;
+        promptText = `Quanto é ${a} menos ${b}?`;
       }
 
       const { options, correctIndex } = buildOptions(answer);
       questions.push({
         id: `mat-1-${i}-${Date.now()}`,
-        badge: isAdd ? 'SOMA TURBO' : 'SUBTRAÇÃO TURBO',
-        timeLimit: 15,
-        visual: { type: 'math-arcade', expression: expr, sublabel: 'Calcule rápido para ganhar bônus!' },
-        prompt: 'Qual é o resultado exato desta operação?',
+        badge: isAdd ? 'SOMA FÁCIL' : 'SUBTRAÇÃO FÁCIL',
+        timeLimit: 25,
+        visual: { type: 'math-arcade', expression: expr, sublabel: 'Conte com calma nos dedos!' },
+        prompt: promptText,
         options,
         correctIndex,
         explanation: `${expr.replace('?', String(answer))}!`,
@@ -76,32 +78,33 @@ export function generateMathStage(stageNumber) {
     return questions;
   }
 
-  // FASE 2: Multiplicação e Divisão (8 contas, 15s)
+  // FASE 2: Somas e Subtrações até 20 (8 contas, 22s)
   if (stageNumber === 2) {
     for (let i = 0; i < 8; i += 1) {
-      const isMul = i % 2 === 0;
-      let answer, expr;
+      const isAdd = i % 2 === 0;
+      let a, b, answer, expr, promptText;
 
-      if (isMul) {
-        const a = randInt(3, 12);
-        const b = randInt(2, 9);
-        answer = a * b;
-        expr = `${a} × ${b} = ?`;
+      if (isAdd) {
+        a = randInt(5, 12);
+        b = randInt(2, 8);
+        answer = a + b;
+        expr = `${a} + ${b} = ?`;
+        promptText = `Quanto é ${a} mais ${b}?`;
       } else {
-        const divisor = randInt(2, 9);
-        const quotient = randInt(3, 12);
-        const dividend = divisor * quotient;
-        answer = quotient;
-        expr = `${dividend} ÷ ${divisor} = ?`;
+        a = randInt(9, 18);
+        b = randInt(2, 7);
+        answer = a - b;
+        expr = `${a} − ${b} = ?`;
+        promptText = `Quanto é ${a} menos ${b}?`;
       }
 
       const { options, correctIndex } = buildOptions(answer);
       questions.push({
         id: `mat-2-${i}-${Date.now()}`,
-        badge: isMul ? 'MULTIPLICAÇÃO' : 'DIVISÃO EXATA',
-        timeLimit: 15,
-        visual: { type: 'math-arcade', expression: expr, sublabel: 'Tabuada em velocidade máxima!' },
-        prompt: 'Acerte o resultado antes do tempo acabar:',
+        badge: isAdd ? 'SOMA ATÉ 20' : 'SUBTRAÇÃO FÁCIL',
+        timeLimit: 22,
+        visual: { type: 'math-arcade', expression: expr, sublabel: 'Você consegue! Calcule com calma.' },
+        prompt: promptText,
         options,
         correctIndex,
         explanation: `${expr.replace('?', String(answer))}!`,
