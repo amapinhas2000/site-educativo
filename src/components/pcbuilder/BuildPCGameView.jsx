@@ -17,6 +17,8 @@ import {
 import {
   PC_PARTS,
   BUILD_PC_LEVELS,
+  REAR_CABLES,
+  REPAIR_CASES,
   shuffleParts,
 } from '../../data/buildPcData';
 import { getHardwareById } from '../../data/hardwareCatalog';
@@ -76,6 +78,12 @@ export function BuildPCGameView({
   const [feedback, setFeedback] = useState(null); // { type: 'ok' | 'err', text: string }
   const [poweredOn, setPoweredOn] = useState(false);
   const [resultData, setResultData] = useState(null);
+  // Nível 4 (Cabos) e Nível 5 (Oficina Conserta PC 64)
+  const [cableBench, setCableBench] = useState([]);
+  const [connectedCables, setConnectedCables] = useState([]);
+  const [repairQueue, setRepairQueue] = useState([]);
+  const [repairIdx, setRepairIdx] = useState(0);
+  const [repairAnswered, setRepairAnswered] = useState(false);
 
   const startedAtRef = useRef(0);
   const finishedRef = useRef(false);
@@ -98,6 +106,11 @@ export function BuildPCGameView({
     setActiveLevel(level);
     setBenchParts(shuffleParts(PC_PARTS));
     setInstalledIds([]);
+    setCableBench(shuffleParts(REAR_CABLES));
+    setConnectedCables([]);
+    setRepairQueue(shuffleParts(REPAIR_CASES));
+    setRepairIdx(0);
+    setRepairAnswered(false);
     setSelectedPartId(null);
     setDraggingPartId(null);
     setCombo(0);
@@ -494,6 +507,376 @@ export function BuildPCGameView({
             )}
           </div>
         </div>
+      </section>
+    );
+  }
+
+  // Handler do Nível 4: Conectar Cabos no Painel Traseiro
+  const attemptConnectCable = (cableId, targetPortId) => {
+    if (!cableId || connectedCables.includes(targetPortId)) return;
+    const cableObj = REAR_CABLES.find((c) => c.id === cableId);
+    if (!cableObj) return;
+
+    const nextAttempts = attempts + 1;
+    setAttempts(nextAttempts);
+
+    // Aceita qualquer porta USB para teclado/mouse se corresponder à porta exata, ou encaixe exato
+    const isExactMatch = cableId === targetPortId;
+    if (isExactMatch) {
+      const nextConnected = [...connectedCables, targetPortId];
+      const nextCombo = combo + 1;
+      const nextMaxCombo = Math.max(maxCombo, nextCombo);
+      soundEngine.playCorrect(nextCombo);
+      setConnectedCables(nextConnected);
+      setSelectedPartId(null);
+      setDraggingPartId(null);
+      setCombo(nextCombo);
+      setMaxCombo(nextMaxCombo);
+      setFeedback({ type: 'ok', text: cableObj.successExplain });
+
+      if (nextConnected.length >= REAR_CABLES.length) {
+        finalizeRun({
+          won: true,
+          finalAttempts: nextAttempts,
+          finalMistakes: mistakes,
+          finalMaxCombo: nextMaxCombo,
+        });
+      }
+    } else {
+      const nextMistakes = mistakes + 1;
+      soundEngine.playWrong();
+      setMistakes(nextMistakes);
+      setCombo(0);
+      setShaking(true);
+      setTimeout(() => setShaking(false), 420);
+      setFeedback({ type: 'err', text: cableObj.wrongHint });
+    }
+  };
+
+  // Handler do Nível 5: Oficina Conserta PC 64
+  const handleSelectRepairPart = (partId) => {
+    const curCase = repairQueue[repairIdx];
+    if (!curCase || repairAnswered) return;
+
+    const nextAttempts = attempts + 1;
+    setAttempts(nextAttempts);
+
+    if (partId === curCase.correctPartId) {
+      const nextCombo = combo + 1;
+      const nextMaxCombo = Math.max(maxCombo, nextCombo);
+      soundEngine.playCorrect(nextCombo);
+      setCombo(nextCombo);
+      setMaxCombo(nextMaxCombo);
+      setRepairAnswered(true);
+      setFeedback({ type: 'ok', text: `🛠️ Consertado! ${curCase.explanation}` });
+    } else {
+      const nextMistakes = mistakes + 1;
+      soundEngine.playWrong();
+      setMistakes(nextMistakes);
+      setCombo(0);
+      setShaking(true);
+      setTimeout(() => setShaking(false), 420);
+      setFeedback({
+        type: 'err',
+        text: '❌ Essa peça não resolve esse defeito! Leia o sintoma com calma e tente outra peça!',
+      });
+    }
+  };
+
+  const handleNextRepairCase = () => {
+    soundEngine.playClick();
+    if (repairIdx + 1 >= repairQueue.length) {
+      finalizeRun({
+        won: true,
+        finalAttempts: attempts,
+        finalMistakes: mistakes,
+        finalMaxCombo: maxCombo,
+      });
+      return;
+    }
+    setRepairIdx((i) => i + 1);
+    setRepairAnswered(false);
+    setFeedback(null);
+  };
+
+  // =========================================================================
+  // 3A. NÍVEL 4 — LIGUE OS CABOS! (PAINEL TRASEIRO DO PC)
+  // =========================================================================
+  if (activeLevel.mode === 'cables') {
+    const remainingCables = cableBench.filter((c) => !connectedCables.includes(c.id));
+    const activeCableId = draggingPartId || selectedPartId;
+
+    return (
+      <section className="max-w-6xl mx-auto px-3 sm:px-5 pb-8 pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                setPhase('hub');
+              }}
+              className="btn-n64 btn-n64-white px-3 py-1.5 text-xs"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Níveis</span>
+            </button>
+            <span className="px-3 py-1.5 rounded-xl bg-[#0038A8] text-white border-2 border-[#0C1530] font-arcade text-xs">
+              {activeLevel.title}
+            </span>
+          </div>
+          <span className="px-3 py-1.5 rounded-xl bg-[#0C1530] border-2 border-[#FFD700] text-[#FFD700] font-arcade text-xs">
+            🔌 {connectedCables.length}/{REAR_CABLES.length} CABOS LIGADOS
+          </span>
+        </div>
+
+        <div className={`grid grid-cols-1 lg:grid-cols-12 gap-4 ${shaking ? 'animate-shake' : ''}`}>
+          {/* Painel Traseiro SVG colorido */}
+          <div className="lg:col-span-7 card-n64-dark p-4 text-white space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="font-arcade text-xs sm:text-sm text-[#FFD700]">
+                🔌 PARTE DE TRÁS DO GABINETE (PAINEL DE PORTAS)
+              </span>
+              <span className="text-[10px] font-black text-[#22E584]">
+                {poweredOn ? '⚡ TUDO CONECTADO!' : 'CLIQUE OU ARRASTE'}
+              </span>
+            </div>
+
+            <div className="rounded-2xl border-4 border-slate-600 bg-gradient-to-b from-[#0F172A] to-[#1E293B] p-4 space-y-3">
+              {REAR_CABLES.map((port) => {
+                const isConnected = connectedCables.includes(port.id);
+                const isSelectedMatch = activeCableId === port.id && !isConnected;
+                return (
+                  <button
+                    key={port.id}
+                    type="button"
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const dragged = e.dataTransfer.getData('text/plain') || draggingPartId;
+                      attemptConnectCable(dragged, port.id);
+                    }}
+                    onClick={() => {
+                      if (selectedPartId && !isConnected) {
+                        attemptConnectCable(selectedPartId, port.id);
+                      }
+                    }}
+                    className={`w-full rounded-xl border-3 p-3 flex items-center justify-between gap-3 transition-all text-left ${
+                      isConnected
+                        ? 'bg-[#064E3B]/80 border-[#22E584]'
+                        : isSelectedMatch
+                        ? 'bg-[#1E3A8A]/80 border-[#FFD700] ring-3 ring-[#FFD700]/60 cursor-pointer'
+                        : 'bg-[#0C1530]/80 border-slate-500 hover:border-[#38BDF8] cursor-pointer'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      {/* Ícone SVG do formato real da porta */}
+                      <svg width="46" height="34" viewBox="0 0 46 34" className="shrink-0">
+                        {port.portShape === 'power' && (
+                          <g>
+                            <rect x="3" y="4" width="40" height="26" rx="5" fill="#1E293B" stroke={port.portColor} strokeWidth="3" />
+                            <rect x="13" y="16" width="4" height="8" fill="#FFD700" />
+                            <rect x="29" y="16" width="4" height="8" fill="#FFD700" />
+                            <rect x="21" y="9" width="4" height="8" fill="#FFD700" />
+                          </g>
+                        )}
+                        {port.portShape === 'hdmi' && (
+                          <g>
+                            <polygon points="5,8 41,8 41,22 35,28 11,28 5,22" fill="#1E293B" stroke={port.portColor} strokeWidth="3" />
+                            <rect x="11" y="15" width="24" height="4" fill="#FFD700" />
+                          </g>
+                        )}
+                        {port.portShape === 'usb' && (
+                          <g>
+                            <rect x="5" y="7" width="36" height="20" rx="3" fill="#1E293B" stroke={port.portColor} strokeWidth="3" />
+                            <rect x="10" y="11" width="26" height="5" fill={port.portColor} />
+                          </g>
+                        )}
+                        {port.portShape === 'ethernet' && (
+                          <g>
+                            <rect x="8" y="4" width="30" height="26" rx="4" fill="#1E293B" stroke={port.portColor} strokeWidth="3" />
+                            <rect x="16" y="10" width="14" height="14" fill="#0F172A" stroke="#22E584" strokeWidth="2" />
+                            <circle cx="12" cy="8" r="2.2" fill="#22E584" />
+                            <circle cx="34" cy="8" r="2.2" fill="#FFD700" />
+                          </g>
+                        )}
+                      </svg>
+                      <div>
+                        <div className="font-arcade text-xs sm:text-sm text-white">
+                          {port.portTitle}
+                        </div>
+                        <div className="text-[11px] font-bold text-slate-300">
+                          {isConnected ? `✅ Conectado: ${port.name}` : 'Encaixe o cabo correspondente aqui'}
+                        </div>
+                      </div>
+                    </div>
+
+                    {isConnected && (
+                      <CheckCircle2 className="w-6 h-6 text-[#22E584] shrink-0" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {feedback && (
+              <div
+                className={`px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-extrabold ${
+                  feedback.type === 'ok'
+                    ? 'bg-[#DCFCE7] border-[#00A859] text-[#14532D]'
+                    : 'bg-[#FEE2E2] border-[#E60012] text-[#991B1B]'
+                }`}
+              >
+                {feedback.text}
+              </div>
+            )}
+          </div>
+
+          {/* Bancada de Cabos / Periféricos */}
+          <div className="lg:col-span-5 card-n64 p-4 space-y-3">
+            <h3 className="font-arcade text-sm sm:text-base text-[#0038A8]">
+              🔌 CABOS E PERIFÉRICOS ({remainingCables.length})
+            </h3>
+            <div className="grid grid-cols-2 gap-2.5">
+              {remainingCables.map((cable) => {
+                const isSelected = selectedPartId === cable.id;
+                return (
+                  <div
+                    key={cable.id}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData('text/plain', cable.id);
+                      setDraggingPartId(cable.id);
+                      setSelectedPartId(cable.id);
+                    }}
+                    onDragEnd={() => setDraggingPartId(null)}
+                    onClick={() => {
+                      soundEngine.playClick();
+                      setSelectedPartId((prev) => (prev === cable.id ? null : cable.id));
+                    }}
+                    className={`p-3 rounded-2xl border-3 flex flex-col items-center text-center cursor-grab transition-all ${
+                      isSelected
+                        ? 'bg-[#FEF08A] border-[#0C1530] ring-3 ring-[#0038A8] -translate-y-1'
+                        : 'bg-white border-[#0C1530]/35 hover:border-[#0038A8]'
+                    }`}
+                  >
+                    <div className="hardware-photo-frame w-20 h-16 rounded-xl border-2 border-slate-200 p-1 flex items-center justify-center">
+                      {cable.image ? (
+                        <img
+                          src={cable.image}
+                          alt={cable.name}
+                          draggable={false}
+                          className="w-full h-full object-contain pointer-events-none"
+                        />
+                      ) : (
+                        <span className="text-3xl">🌐</span>
+                      )}
+                    </div>
+                    <div className="font-arcade text-xs text-[#0C1530] mt-1.5 leading-tight">
+                      {cable.shortName}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  // =========================================================================
+  // 3B. NÍVEL 5 — OFICINA "CONSERTA PC 64" (DIAGNÓSTICO DE DEFEITOS)
+  // =========================================================================
+  if (activeLevel.mode === 'repair') {
+    const curCase = repairQueue[repairIdx];
+    if (!curCase) return null;
+
+    return (
+      <section className="max-w-4xl mx-auto px-3 sm:px-5 pb-10 pt-1 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                setPhase('hub');
+              }}
+              className="btn-n64 btn-n64-white px-3 py-1.5 text-xs"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Níveis</span>
+            </button>
+            <span className="px-3 py-1.5 rounded-xl bg-[#0038A8] text-white border-2 border-[#0C1530] font-arcade text-xs">
+              {activeLevel.title}
+            </span>
+          </div>
+          <span className="px-3 py-1.5 rounded-xl bg-[#0C1530] border-2 border-[#FFD700] text-[#FFD700] font-arcade text-xs">
+            🛠️ CASO {repairIdx + 1} / {repairQueue.length}
+          </span>
+        </div>
+
+        <div className={`terminal-tips-box p-5 space-y-2 ${shaking ? 'animate-shake' : ''}`}>
+          <div className="text-xs font-black uppercase tracking-wider text-[#38BDF8]">
+            📋 ORDEM DE SERVIÇO — {curCase.client}
+          </div>
+          <h2 className="font-arcade text-lg sm:text-xl text-[#FFD700] leading-snug">
+            “{curCase.symptom}”
+          </h2>
+          <p className="text-xs sm:text-sm font-bold text-slate-300">
+            Qual peça você precisa trocar ou encaixar para consertar este computador?
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {curCase.options.map((partId) => {
+            const part = PC_PARTS.find((p) => p.id === partId);
+            if (!part) return null;
+            const isCorrectChoice = repairAnswered && part.id === curCase.correctPartId;
+            return (
+              <button
+                key={part.id}
+                type="button"
+                disabled={repairAnswered}
+                onClick={() => handleSelectRepairPart(part.id)}
+                className={`card-n64 p-3.5 flex flex-col items-center text-center gap-2 transition-transform hover:-translate-y-1 cursor-pointer ${
+                  isCorrectChoice ? 'ring-4 ring-[#22E584]' : ''
+                }`}
+              >
+                <PartPhotoThumb
+                  partId={part.id}
+                  alt={part.name}
+                  sizeClass="w-24 h-20"
+                  svgSize={52}
+                />
+                <div className="font-arcade text-xs sm:text-sm text-[#0C1530] leading-tight">
+                  {part.shortName}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {feedback && (
+          <div
+            className={`panel-n64 p-4 flex flex-wrap items-center justify-between gap-3 ${
+              feedback.type === 'ok'
+                ? 'bg-[#DCFCE7] border-[#00A859] text-[#065F46]'
+                : 'bg-[#FEE2E2] border-[#E60012] text-[#991B1B]'
+            }`}
+          >
+            <span className="text-xs sm:text-sm font-extrabold">{feedback.text}</span>
+            {repairAnswered && (
+              <button
+                type="button"
+                onClick={handleNextRepairCase}
+                className="btn-n64 btn-n64-green px-5 py-2 text-xs sm:text-sm font-arcade"
+              >
+                {repairIdx + 1 >= repairQueue.length ? 'FINALIZAR OFICINA 🏆' : 'PRÓXIMO PC →'}
+              </button>
+            )}
+          </div>
+        )}
       </section>
     );
   }

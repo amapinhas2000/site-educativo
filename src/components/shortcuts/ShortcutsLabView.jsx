@@ -416,7 +416,7 @@ export function ShortcutsLabView({ currentPlayer, onSaveShortcutsResult, onExit 
               <div className="px-3 py-1.5 rounded-xl bg-white/10 border-2 border-white/25 flex items-center gap-2">
                 <PowerStar size={18} filled={totalStarsEarned > 0} />
                 <span className="font-arcade text-sm text-[#FFD700]">
-                  {totalStarsEarned}/9
+                  {totalStarsEarned}/{SHORTCUT_LEVELS.length * 3}
                 </span>
               </div>
               <button
@@ -463,8 +463,8 @@ export function ShortcutsLabView({ currentPlayer, onSaveShortcutsResult, onExit 
           </div>
         </div>
 
-        {/* 3 Níveis Progressivos */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        {/* 4 Níveis Progressivos */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
           {SHORTCUT_LEVELS.map((lvl) => {
             const saved = atalhosProgress[lvl.id] || {};
             const stars = saved.stars || 0;

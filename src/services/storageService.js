@@ -679,6 +679,73 @@ class HybridStorageService {
     };
   }
 
+  saveKidsResult(playerId, { activityId, stars = 3, xpEarned = 20 }) {
+    if (!playerId || !activityId) return null;
+    const players = this._readLocalPlayers();
+    const idx = players.findIndex((p) => p.id === playerId);
+    if (idx === -1) return null;
+
+    const player = { ...players[idx] };
+    const previousXp = player.xp || 0;
+    player.xp = previousXp + Math.max(0, Math.round(xpEarned));
+
+    const progress = { ...(player.progress || {}) };
+    const kidsMap = { ...(progress.kids || {}) };
+    const prevAct = kidsMap[activityId] || { completed: false, stars: 0, plays: 0 };
+
+    kidsMap[activityId] = {
+      completed: true,
+      stars: Math.max(prevAct.stars || 0, stars || 3),
+      plays: (prevAct.plays || 0) + 1,
+    };
+
+    progress.kids = kidsMap;
+    player.progress = progress;
+
+    players[idx] = player;
+    this._writeLocalPlayers(players);
+    this._upsertCloudPlayer(player);
+
+    return {
+      player,
+      previousXp,
+      newXp: player.xp,
+    };
+  }
+
+  saveSystemLabResult(playerId, { moduleId, stars = 3, xpEarned = 120, passed = true }) {
+    if (!playerId || !moduleId) return null;
+    const players = this._readLocalPlayers();
+    const idx = players.findIndex((p) => p.id === playerId);
+    if (idx === -1) return null;
+
+    const player = { ...players[idx] };
+    const previousXp = player.xp || 0;
+    player.xp = previousXp + Math.max(0, Math.round(xpEarned));
+
+    const progress = { ...(player.progress || {}) };
+    const sysMap = { ...(progress.sistema || {}) };
+    const prevMod = sysMap[moduleId] || { completed: false, stars: 0 };
+
+    sysMap[moduleId] = {
+      completed: prevMod.completed || passed,
+      stars: Math.max(prevMod.stars || 0, stars || 0),
+    };
+
+    progress.sistema = sysMap;
+    player.progress = progress;
+
+    players[idx] = player;
+    this._writeLocalPlayers(players);
+    this._upsertCloudPlayer(player);
+
+    return {
+      player,
+      previousXp,
+      newXp: player.xp,
+    };
+  }
+
   async resetPlayerProgress(playerId) {
     const players = this._readLocalPlayers();
     const idx = players.findIndex((p) => p.id === playerId);
@@ -754,17 +821,57 @@ class HybridStorageService {
 
   exportClassReportCSV() {
     const ranking = this.getRanking();
-    const header = ['Posicao', 'Jogador', 'Turma', 'Nivel', 'Titulo', 'XP Total', 'Estrelas', 'Fases Concluidas'];
-    const rows = ranking.map((p, index) => [
-      index + 1,
-      `"${p.username.replace(/"/g, '""')}"`,
-      `"${(p.classroom || 'Geral').replace(/"/g, '""')}"`,
-      p.levelInfo.level,
-      `"${p.levelInfo.title}"`,
-      p.xp,
-      p.totalStars,
-      p.completedStages,
-    ]);
+    const practicalDefs = [
+      ['digitacao', 'Turbo Teclas'],
+      ['montepc', 'Monte seu PC'],
+      ['hardware', 'Conhecendo o PC'],
+      ['detetive', 'Detetive de Golpes'],
+      ['mouse', 'Academia do Mouse'],
+      ['robologico', 'Robo Logico'],
+      ['atalhos', 'Atalhos 64'],
+      ['sistema', 'Windows & Web'],
+    ];
+    const header = [
+      'Posicao',
+      'Jogador',
+      'Turma',
+      'Nivel',
+      'Titulo',
+      'XP Total',
+      'Estrelas Mundos',
+      'Fases Mundos',
+      'Melhor PPM',
+      'Pecas Estudadas',
+      'Jogos Praticos Jogados',
+      'O Que Ainda Falta',
+    ];
+    const rows = ranking.map((p, index) => {
+      const prog = p.progress || {};
+      const played = [];
+      const pending = [];
+      practicalDefs.forEach(([key, label]) => {
+        const val = prog[key];
+        const hasActivity = val && typeof val === 'object' && Object.keys(val).length > 0;
+        if (hasActivity) played.push(label);
+        else pending.push(label);
+      });
+      const bestWpm = prog.digitacao?.bestWpm || 0;
+      const hwCount = Object.keys(prog.hardware || {}).length;
+      return [
+        index + 1,
+        `"${p.username.replace(/"/g, '""')}"`,
+        `"${(p.classroom || 'Geral').replace(/"/g, '""')}"`,
+        p.levelInfo.level,
+        `"${p.levelInfo.title}"`,
+        p.xp,
+        p.totalStars,
+        p.completedStages,
+        bestWpm,
+        `"${hwCount}/12"`,
+        `"${played.join('; ') || 'Nenhum'}"`,
+        `"${pending.join('; ') || 'Tudo feito!'}"`,
+      ];
+    });
     return [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
   }
 }

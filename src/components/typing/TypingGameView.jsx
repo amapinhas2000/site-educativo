@@ -56,6 +56,8 @@ function CyberVirusSVG({ blasted = false }) {
   );
 }
 
+const RAIN_LANES = [18, 40, 62, 82];
+
 export function TypingGameView({
   currentPlayer,
   onSaveTypingResult,
@@ -90,14 +92,39 @@ export function TypingGameView({
   const [resultData, setResultData] = useState(null);
   const [liveWpm, setLiveWpm] = useState(0);
 
+  // Estado específico do Modo Chuva de Palavras (Arcade)
+  const [rainDrops, setRainDrops] = useState([]);
+  const [rainLockedId, setRainLockedId] = useState(null);
+  const [rainTyped, setRainTyped] = useState('');
+  const [rainPopped, setRainPopped] = useState(null);
+
   const inputRef = useRef(null);
   const startedAtRef = useRef(0);
   const finishedRef = useRef(false);
   const correctCharsRef = useRef(0);
+  const rainPoolRef = useRef([]);
+  const rainPoolIdxRef = useRef(0);
+  const rainNextIdRef = useRef(1);
+  const statsRef = useRef({
+    wordsCompleted: 0,
+    correctChars: 0,
+    wrongChars: 0,
+    maxCombo: 0,
+    score: 0,
+    rainLockedId: null,
+  });
 
   useEffect(() => {
     correctCharsRef.current = correctChars;
-  }, [correctChars]);
+    statsRef.current = {
+      wordsCompleted,
+      correctChars,
+      wrongChars,
+      maxCombo,
+      score,
+      rainLockedId,
+    };
+  }, [wordsCompleted, correctChars, wrongChars, maxCombo, score, rainLockedId]);
 
   useEffect(() => {
     if (phase !== 'playing' || paused || activeLevel.isDojo) return undefined;
@@ -155,6 +182,27 @@ export function TypingGameView({
     setDamageBanner(false);
     setResultData(null);
     setLiveWpm(0);
+
+    if (lvl.isRain) {
+      rainPoolRef.current = words;
+      rainPoolIdxRef.current = 2;
+      rainNextIdRef.current = 3;
+      const firstWord = words[0] || 'sol';
+      const secondWord = words.find((w, i) => i > 0 && w[0] !== firstWord[0]) || words[1] || 'rede';
+      setRainDrops([
+        { id: 1, word: firstWord, x: 26, y: 4, speed: 1.05 },
+        { id: 2, word: secondWord, x: 72, y: -18, speed: 1.05 },
+      ]);
+      setRainLockedId(null);
+      setRainTyped('');
+      setRainPopped(null);
+    } else {
+      setRainDrops([]);
+      setRainLockedId(null);
+      setRainTyped('');
+      setRainPopped(null);
+    }
+
     setPhase('playing');
     focusInput();
   };
@@ -181,7 +229,7 @@ export function TypingGameView({
     if (activeLevel.isDojo) {
       stars = won ? 3 : 0;
       xpEarned = won ? activeLevel.xpRewardBase : 0;
-    } else if (activeLevel.isInfinite) {
+    } else if (activeLevel.isInfinite || activeLevel.isRain) {
       stars = finalWordsCompleted >= 15 ? 3 : finalWordsCompleted >= 8 ? 2 : finalWordsCompleted >= 3 ? 1 : 0;
       xpEarned = Math.min(180, finalWordsCompleted * 10 + Math.round(wpm * 0.5));
     } else {
@@ -193,7 +241,8 @@ export function TypingGameView({
       }
     }
 
-    if (won || (activeLevel.isInfinite && finalWordsCompleted >= 3)) {
+    const isArcadePass = (activeLevel.isInfinite || activeLevel.isRain) && finalWordsCompleted >= 3;
+    if (won || isArcadePass) {
       soundEngine.playVictory();
     } else {
       soundEngine.playDefeat();
@@ -209,7 +258,7 @@ export function TypingGameView({
         score: finalScore,
         stars,
         xpEarned,
-        passed: won || (activeLevel.isInfinite && finalWordsCompleted >= 3),
+        passed: won || isArcadePass,
       });
     }
 
@@ -227,9 +276,9 @@ export function TypingGameView({
     setPhase('result');
   };
 
-  // Cronômetro suave de 100ms para mover o vírus e detectar dano (apenas nos Testes Reais)
+  // Cronômetro suave de 100ms para mover o vírus e detectar dano (apenas nos Testes Reais horizontais)
   useEffect(() => {
-    if (phase !== 'playing' || paused || activeLevel.isDojo || !currentWord) {
+    if (phase !== 'playing' || paused || activeLevel.isDojo || activeLevel.isRain || !currentWord) {
       return undefined;
     }
 
@@ -279,9 +328,188 @@ export function TypingGameView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, paused, activeLevel, currentWord, wordTimeLimit, wordIndex, queue.length]);
 
+  // Motor Arcade do Modo "Chuva de Palavras" (palavras caem do topo e aceleram gradualmente)
+  useEffect(() => {
+    if (phase !== 'playing' || paused || !activeLevel.isRain) {
+      return undefined;
+    }
+
+    const pickNextRainWord = (activeDrops) => {
+      const pool = rainPoolRef.current;
+      if (!pool.length) return 'saber';
+      const usedFirstLetters = new Set(activeDrops.map((d) => d.word[0]));
+      for (let tries = 0; tries < pool.length; tries += 1) {
+        const candidate = pool[rainPoolIdxRef.current % pool.length];
+        rainPoolIdxRef.current += 1;
+        if (!usedFirstLetters.has(candidate[0])) {
+          return candidate;
+        }
+      }
+      const fallback = pool[rainPoolIdxRef.current % pool.length];
+      rainPoolIdxRef.current += 1;
+      return fallback;
+    };
+
+    const interval = setInterval(() => {
+      if (finishedRef.current) return;
+
+      setRainDrops((prevDrops) => {
+        const destroyedCount = statsRef.current.wordsCompleted;
+        const speedNow = Math.min(2.45, 1.05 + destroyedCount * 0.045);
+        const maxActive = destroyedCount >= 14 ? 4 : destroyedCount >= 6 ? 3 : 2;
+
+        const moved = prevDrops.map((d) => ({
+          ...d,
+          y: d.y + speedNow,
+        }));
+
+        const hitFloor = moved.filter((d) => d.y >= 85);
+        const alive = moved.filter((d) => d.y < 85);
+
+        if (hitFloor.length > 0) {
+          soundEngine.playWrong();
+          setAvatarAction('hurt');
+          setDamageBanner(true);
+          setCombo(0);
+          setTimeout(() => setAvatarAction('idle'), 480);
+          setTimeout(() => setDamageBanner(false), 1100);
+
+          if (hitFloor.some((d) => d.id === statsRef.current.rainLockedId)) {
+            setRainLockedId(null);
+            setRainTyped('');
+          }
+
+          setHearts((h) => {
+            const nextH = Math.max(0, h - hitFloor.length);
+            if (nextH <= 0) {
+              clearInterval(interval);
+              finishSession({
+                won: false,
+                finalWordsCompleted: statsRef.current.wordsCompleted,
+                finalCorrectChars: statsRef.current.correctChars,
+                finalWrongChars: statsRef.current.wrongChars,
+                finalMaxCombo: statsRef.current.maxCombo,
+                finalScore: statsRef.current.score,
+              });
+            }
+            return nextH;
+          });
+        }
+
+        const highestY = alive.length > 0 ? Math.min(...alive.map((d) => d.y)) : 100;
+        if (alive.length < maxActive && (alive.length === 0 || highestY > 18)) {
+          const busyLanes = new Set(alive.filter((d) => d.y < 32).map((d) => d.x));
+          const freeLanes = RAIN_LANES.filter((lane) => !busyLanes.has(lane));
+          const chosenLane =
+            freeLanes.length > 0
+              ? freeLanes[Math.floor(Math.random() * freeLanes.length)]
+              : RAIN_LANES[Math.floor(Math.random() * RAIN_LANES.length)];
+          const word = pickNextRainWord(alive);
+          const id = rainNextIdRef.current;
+          rainNextIdRef.current += 1;
+          alive.push({ id, word, x: chosenLane, y: -4, speed: speedNow });
+        }
+
+        return alive;
+      });
+    }, 100);
+
+    return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, paused, activeLevel]);
+
+  const handleRainInputChange = (rawVal) => {
+    if (!rawVal) return;
+    const lastChar = rawVal.slice(-1).toLowerCase();
+    if (!lastChar || lastChar === ' ') return;
+
+    const lockedDrop = rainLockedId !== null
+      ? rainDrops.find((d) => d.id === rainLockedId)
+      : null;
+
+    if (lockedDrop) {
+      const candidate = rainTyped + lastChar;
+      if (lockedDrop.word.startsWith(candidate)) {
+        const nextCorrect = correctChars + 1;
+        setCorrectChars(nextCorrect);
+        setWrongKey('');
+
+        if (candidate === lockedDrop.word) {
+          // Destruiu a palavra da chuva!
+          const nextCombo = combo + 1;
+          const nextMaxCombo = Math.max(maxCombo, nextCombo);
+          const nextWords = wordsCompleted + 1;
+          const heightBonus = Math.max(10, Math.round((100 - lockedDrop.y) * 0.8));
+          const nextScore = score + 100 + heightBonus + nextCombo * 15;
+
+          soundEngine.playCorrect(nextCombo);
+          setAvatarAction('attack');
+          setRainPopped({ word: lockedDrop.word, x: lockedDrop.x, y: lockedDrop.y });
+          setTimeout(() => setAvatarAction('idle'), 320);
+          setTimeout(() => setRainPopped(null), 420);
+
+          setCombo(nextCombo);
+          setMaxCombo(nextMaxCombo);
+          setWordsCompleted(nextWords);
+          setScore(nextScore);
+          setRainDrops((prev) => prev.filter((d) => d.id !== lockedDrop.id));
+          setRainLockedId(null);
+          setRainTyped('');
+        } else {
+          soundEngine.playClick();
+          setRainTyped(candidate);
+        }
+      } else {
+        soundEngine.playWrong();
+        setWrongChars((w) => w + 1);
+        setCombo(0);
+        setWrongFlash(true);
+        setWrongKey(lastChar);
+        setTimeout(() => setWrongFlash(false), 260);
+        setTimeout(() => setWrongKey(''), 400);
+      }
+      return;
+    }
+
+    // Sem palavra travada: procura a palavra mais baixa que comece com essa letra
+    const matching = rainDrops
+      .filter((d) => d.y >= -6 && d.word.startsWith(lastChar))
+      .sort((a, b) => b.y - a.y);
+
+    if (matching.length > 0) {
+      const target = matching[0];
+      const nextCorrect = correctChars + 1;
+      setCorrectChars(nextCorrect);
+      setWrongKey('');
+      setRainLockedId(target.id);
+      setRainTyped(lastChar);
+      soundEngine.playClick();
+    } else {
+      soundEngine.playWrong();
+      setWrongChars((w) => w + 1);
+      setCombo(0);
+      setWrongFlash(true);
+      setWrongKey(lastChar);
+      setTimeout(() => setWrongFlash(false), 260);
+      setTimeout(() => setWrongKey(''), 400);
+    }
+  };
+
   const handleTypingChange = (e) => {
-    if (phase !== 'playing' || paused || !currentWord) return;
+    if (phase !== 'playing' || paused) return;
     const rawVal = e.target.value;
+
+    if (activeLevel.isRain) {
+      if (e.nativeEvent?.isComposing) {
+        setComposingText(rawVal);
+        return;
+      }
+      setComposingText('');
+      handleRainInputChange(rawVal);
+      return;
+    }
+
+    if (!currentWord) return;
 
     // Permite composição de acentos ABNT2 (ex: ´ + a -> á) sem acusar erro no meio
     if (e.nativeEvent?.isComposing) {
@@ -460,7 +688,7 @@ export function TypingGameView({
           <div className="h-[2px] flex-1 bg-white/25 rounded-full" />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
           {realLevels.map((lvl) => {
             const rec = typingProgress[lvl.id] || { stars: 0, bestWpm: 0, completed: false };
             return (
@@ -469,6 +697,8 @@ export function TypingGameView({
                 className={`card-n64 p-4 flex flex-col justify-between hover:-translate-y-1 transition-transform ${
                   lvl.isInfinite
                     ? 'bg-gradient-to-b from-[#FAF5FF] to-[#EDE9FE] ring-3 ring-[#7C3AED]'
+                    : lvl.isRain
+                    ? 'bg-gradient-to-b from-[#ECFEFF] to-[#DBEAFE] ring-3 ring-[#0284C7]'
                     : lvl.number === 4
                     ? 'bg-gradient-to-b from-[#FEF2F2] to-[#FEE2E2]'
                     : ''
@@ -480,6 +710,10 @@ export function TypingGameView({
                       className={`px-2 py-0.5 rounded-lg border-2 border-[#0C1530] font-arcade text-[10px] ${
                         lvl.isInfinite
                           ? 'bg-[#7C3AED] text-[#FFD700]'
+                          : lvl.isRain
+                          ? 'bg-[#0284C7] text-white'
+                          : lvl.id === 'nivel-simbolos'
+                          ? 'bg-[#0D9488] text-white'
                           : lvl.number === 4
                           ? 'bg-[#E60012] text-white'
                           : 'bg-[#0038A8] text-white'
@@ -504,7 +738,11 @@ export function TypingGameView({
                       ))}
                     </div>
                     <span className="text-[11px] font-extrabold text-[#0038A8]">
-                      {rec.bestWpm > 0 ? `${rec.bestWpm} PPM` : `${lvl.timePerWord}s/pal.`}
+                      {rec.bestWpm > 0
+                        ? `${rec.bestWpm} PPM`
+                        : lvl.isRain
+                        ? 'Arcade'
+                        : `${lvl.timePerWord}s/pal.`}
                     </span>
                   </div>
                 </div>
@@ -515,6 +753,8 @@ export function TypingGameView({
                   className={`btn-n64 w-full py-2.5 font-arcade text-xs ${
                     lvl.isInfinite
                       ? 'btn-n64-purple'
+                      : lvl.isRain
+                      ? 'btn-n64-blue'
                       : lvl.number === 4
                       ? 'btn-n64-red'
                       : 'btn-n64-yellow'
@@ -631,11 +871,13 @@ export function TypingGameView({
 
           <h2
             className={`font-arcade text-3xl sm:text-5xl text-n64-shadow mb-2 ${
-              resultData.won || activeLevel.isInfinite ? 'text-[#FFD700]' : 'text-[#FF4D5E]'
+              resultData.won || activeLevel.isInfinite || activeLevel.isRain ? 'text-[#FFD700]' : 'text-[#FF4D5E]'
             }`}
           >
             {activeLevel.isDojo
               ? 'DOJO CONCLUÍDO! 🥋'
+              : activeLevel.isRain
+              ? 'FIM DA CHUVA! 🌧️'
               : activeLevel.isInfinite
               ? 'FIM DA CORRIDA! ⚡'
               : resultData.won
@@ -755,15 +997,22 @@ export function TypingGameView({
   }
 
   // =========================================================================
-  // 4. PARTIDA ATIVA (DOJO OU ARENA DE COMBATE COM VÍRUS & AVATAR!)
+  // 4. PARTIDA ATIVA (DOJO, CHUVA DE PALAVRAS OU ARENA HORIZONTAL!)
   // =========================================================================
-  const nextExpectedChar = currentWord[typed.length] || '';
-  const timeRatio = activeLevel.isDojo
+  const lockedRainDrop = activeLevel.isRain && rainLockedId !== null
+    ? rainDrops.find((d) => d.id === rainLockedId)
+    : null;
+  const nextExpectedChar = activeLevel.isRain
+    ? lockedRainDrop
+      ? lockedRainDrop.word[rainTyped.length] || ''
+      : rainDrops[0]?.word[0] || ''
+    : currentWord[typed.length] || '';
+  const timeRatio = activeLevel.isDojo || activeLevel.isRain
     ? 1
     : Math.max(0, Math.min(1, wordTimeLeftMs / (wordTimeLimit * 1000)));
   // Posição horizontal do vírus: começa em 88% (direita) e avança até 16% (encostando no avatar)
   const virusLeftPercent = 16 + timeRatio * 72;
-  const totalWordsInRun = activeLevel.isInfinite ? '∞' : queue.length;
+  const totalWordsInRun = activeLevel.isInfinite || activeLevel.isRain ? '∞' : queue.length;
 
   return (
     <section
@@ -774,7 +1023,7 @@ export function TypingGameView({
       <input
         ref={inputRef}
         type="text"
-        value={composingText || typed}
+        value={activeLevel.isRain ? composingText : composingText || typed}
         onChange={handleTypingChange}
         onCompositionEnd={(e) => {
           setComposingText('');
@@ -894,7 +1143,7 @@ export function TypingGameView({
           </div>
         )}
 
-        {/* CENA HORIZONTAL N64 (TESTES REAIS) OU FAIXA CALMA (DOJO) */}
+        {/* CENA: DOJO | CHUVA DE PALAVRAS (ARCADE) | ARENA HORIZONTAL */}
         {activeLevel.isDojo ? (
           <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-gradient-to-r from-[#ECFDF5] to-[#FEF3C7] border-[3px] border-[#0C1530]">
             <div className="flex items-center gap-3">
@@ -915,6 +1164,115 @@ export function TypingGameView({
                   style={{ width: `${Math.max(8, Math.round((wordsCompleted / queue.length) * 100))}%` }}
                 />
               </div>
+            </div>
+          </div>
+        ) : activeLevel.isRain ? (
+          <div className="relative rounded-2xl border-[3.5px] border-[#0C1530] bg-gradient-to-b from-[#06122E] via-[#0F2458] to-[#1E1B4B] p-4 overflow-hidden h-[340px] sm:h-[370px] flex flex-col justify-between select-none">
+            {/* HUD da Chuva */}
+            <div className="flex items-center justify-between gap-2 relative z-20">
+              <div className="flex items-center gap-1">
+                {[1, 2, 3].map((h) => (
+                  <Heart
+                    key={h}
+                    className={`w-6 h-6 transition-all ${
+                      h <= hearts
+                        ? 'text-[#E60012] fill-[#E60012] drop-shadow-[0_2px_0_#0C1530]'
+                        : 'text-slate-600 opacity-40'
+                    }`}
+                  />
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#0284C7] text-white border-2 border-[#0C1530] font-pixel text-xs">
+                  🌧️ {wordsCompleted} destruídas
+                </span>
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#0038A8] text-white border-2 border-[#0C1530] font-pixel text-xs">
+                  <Zap className="w-3.5 h-3.5 fill-[#FFD700] text-[#FFD700]" />
+                  {score}
+                </span>
+              </div>
+            </div>
+
+            {/* Aviso de Dano */}
+            {damageBanner && (
+              <div className="absolute inset-0 z-30 bg-[#E60012]/35 flex items-center justify-center pointer-events-none">
+                <span className="px-4 py-1.5 rounded-xl bg-[#E60012] border-[3px] border-[#0C1530] text-white font-arcade text-sm sm:text-base shadow">
+                  💥 UMA PALAVRA TOCOU O CHÃO!
+                </span>
+              </div>
+            )}
+
+            {/* Palavras caindo */}
+            <div className="absolute inset-0 top-12 bottom-12 pointer-events-none">
+              {rainDrops.map((drop) => {
+                const isLocked = drop.id === rainLockedId;
+                const isDanger = drop.y >= 65;
+                return (
+                  <div
+                    key={drop.id}
+                    style={{ left: `${drop.x}%`, top: `${drop.y}%` }}
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 px-3.5 py-1.5 rounded-xl border-[3px] font-mono font-black text-lg sm:text-xl tracking-wider transition-[top] duration-100 ease-linear whitespace-nowrap ${
+                      isLocked
+                        ? 'bg-[#0C1530] border-[#FFD700] shadow-[0_0_16px_rgba(255,215,0,0.75)] scale-110 z-20'
+                        : isDanger
+                        ? 'bg-[#7F1D1D] border-[#FF4D5E] text-white z-10'
+                        : 'bg-[#1E293B]/95 border-[#38BDF8] text-white z-10'
+                    }`}
+                  >
+                    {drop.word.split('').map((ch, idx) => {
+                      const matched = isLocked && idx < rainTyped.length;
+                      const isNext = isLocked && idx === rainTyped.length;
+                      return (
+                        <span
+                          key={idx}
+                          className={
+                            matched
+                              ? 'text-[#34D399]'
+                              : isNext
+                              ? 'text-[#FFD700] underline decoration-2'
+                              : 'text-white'
+                          }
+                        >
+                          {ch}
+                        </span>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+
+              {rainPopped && (
+                <div
+                  style={{ left: `${rainPopped.x}%`, top: `${rainPopped.y}%` }}
+                  className="absolute -translate-x-1/2 -translate-y-1/2 font-arcade text-sm text-[#FFD700] animate-ping"
+                >
+                  ✨ +100
+                </div>
+              )}
+            </div>
+
+            {/* Base / Chão protegido pelo Avatar */}
+            <div className="relative z-10 border-t-[3px] border-dashed border-[#FF4D5E]/70 pt-1.5 flex items-center justify-between">
+              <div
+                className={`flex items-center gap-2 transition-transform ${
+                  avatarAction === 'attack'
+                    ? '-translate-y-1.5 scale-105'
+                    : avatarAction === 'hurt'
+                    ? 'ring-4 ring-[#E60012] rounded-xl bg-[#E60012]/40'
+                    : ''
+                }`}
+              >
+                <RetroAvatar avatarId={currentPlayer?.avatarId || 'robo'} size={36} />
+                <span className="font-arcade text-[11px] text-[#38BDF8]">
+                  {lockedRainDrop
+                    ? `🎯 MIRANDO: ${lockedRainDrop.word.toUpperCase()}`
+                    : '⌨️ DIGITE QUALQUER PALAVRA CAINDO!'}
+                </span>
+              </div>
+              <span className="font-pixel text-[11px] text-[#FFD700]">
+                VELOCIDADE {Math.min(10, 1 + Math.floor(wordsCompleted / 3))}x
+              </span>
             </div>
           </div>
         ) : (
@@ -993,43 +1351,79 @@ export function TypingGameView({
           </div>
         )}
 
-        {/* PALAVRA / FRASE ALVO EM FONTE GRANDE E ESPAÇADA */}
-        <div
-          className={`p-5 sm:p-6 rounded-2xl border-[3.5px] text-center cursor-text transition-colors ${
-            wrongFlash
-              ? 'bg-[#FEE2E2] border-[#E60012]'
-              : 'bg-[#FFFDF7] border-[#0C1530] shadow-[inset_0_3px_0_rgba(0,0,0,0.06)]'
-          }`}
-        >
-          <div className="text-[11px] font-black uppercase text-slate-400 mb-2">
-            Digite exatamente a sequência abaixo (clique aqui se precisar abrir o teclado no celular):
+        {/* PALAVRA / FRASE ALVO EM FONTE GRANDE E ESPAÇADA (MODOS PADRÃO) OU BARRA DE MIRA (CHUVA) */}
+        {activeLevel.isRain ? (
+          <div
+            className={`p-3.5 sm:p-4 rounded-2xl border-[3px] text-center cursor-text transition-colors ${
+              wrongFlash
+                ? 'bg-[#FEE2E2] border-[#E60012]'
+                : 'bg-[#FFFDF7] border-[#0C1530]'
+            }`}
+          >
+            <div className="text-[11px] font-black uppercase text-slate-500 mb-1">
+              {lockedRainDrop
+                ? 'Continue digitando a palavra travada (clique aqui para teclado no celular):'
+                : 'Digite a primeira letra de qualquer palavra no céu para travar a mira:'}
+            </div>
+            <div className="font-mono font-black text-2xl sm:text-3xl tracking-widest min-h-[36px] flex items-center justify-center">
+              {lockedRainDrop ? (
+                lockedRainDrop.word.split('').map((ch, idx) => (
+                  <span
+                    key={idx}
+                    className={
+                      idx < rainTyped.length
+                        ? 'text-[#00A859]'
+                        : idx === rainTyped.length
+                        ? 'bg-[#FFD700] text-[#0C1530] px-1 rounded'
+                        : 'text-slate-400'
+                    }
+                  >
+                    {ch}
+                  </span>
+                ))
+              ) : (
+                <span className="text-slate-400 text-base font-arcade">AGUARDANDO TECLA...</span>
+              )}
+            </div>
           </div>
+        ) : (
+          <div
+            className={`p-5 sm:p-6 rounded-2xl border-[3.5px] text-center cursor-text transition-colors ${
+              wrongFlash
+                ? 'bg-[#FEE2E2] border-[#E60012]'
+                : 'bg-[#FFFDF7] border-[#0C1530] shadow-[inset_0_3px_0_rgba(0,0,0,0.06)]'
+            }`}
+          >
+            <div className="text-[11px] font-black uppercase text-slate-400 mb-2">
+              Digite exatamente a sequência abaixo (clique aqui se precisar abrir o teclado no celular):
+            </div>
 
-          <div className="font-mono font-black text-2xl sm:text-4xl tracking-wider leading-relaxed flex flex-wrap items-center justify-center gap-y-2 select-none">
-            {currentWord.split('').map((ch, idx) => {
-              const isDone = idx < typed.length;
-              const isCurrent = idx === typed.length;
-              const displayChar = ch === ' ' ? '␣' : ch;
+            <div className="font-mono font-black text-2xl sm:text-4xl tracking-wider leading-relaxed flex flex-wrap items-center justify-center gap-y-2 select-none">
+              {currentWord.split('').map((ch, idx) => {
+                const isDone = idx < typed.length;
+                const isCurrent = idx === typed.length;
+                const displayChar = ch === ' ' ? '␣' : ch;
 
-              return (
-                <span
-                  key={idx}
-                  className={`inline-block px-0.5 rounded-lg transition-all ${
-                    isDone
-                      ? 'text-[#00A859]'
-                      : isCurrent
-                      ? wrongFlash
-                        ? 'bg-[#E60012] text-white scale-110'
-                        : 'bg-[#FFD700] text-[#0C1530] border-b-[4px] border-[#0C1530] scale-110 px-1.5 mx-0.5'
-                      : 'text-slate-400'
-                  }`}
-                >
-                  {displayChar}
-                </span>
-              );
-            })}
+                return (
+                  <span
+                    key={idx}
+                    className={`inline-block px-0.5 rounded-lg transition-all ${
+                      isDone
+                        ? 'text-[#00A859]'
+                        : isCurrent
+                        ? wrongFlash
+                          ? 'bg-[#E60012] text-white scale-110'
+                          : 'bg-[#FFD700] text-[#0C1530] border-b-[4px] border-[#0C1530] scale-110 px-1.5 mx-0.5'
+                        : 'text-slate-400'
+                    }`}
+                  >
+                    {displayChar}
+                  </span>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* TECLADO VISUAL INTERATIVO ABNT2 */}
         {(activeLevel.isDojo || showKeyboard) && (

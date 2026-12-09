@@ -15,6 +15,7 @@ export function AuthScreen({
   onToggleTheme,
   onOpenTeacherMode,
   onOpenLiveArena,
+  onOpenKidsMode,
 }) {
   const [mode, setMode] = useState(players.length > 0 ? 'login' : 'register');
   const [selectedUsername, setSelectedUsername] = useState(players[0]?.username || '');
@@ -84,7 +85,21 @@ export function AuthScreen({
           <span>EDIÇÃO SALA DE AULA 64-BIT</span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap justify-end">
+          {onOpenKidsMode && (
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playTab();
+                onOpenKidsMode();
+              }}
+              className="btn-n64 btn-n64-green px-3 py-2 text-xs font-arcade ring-2 ring-[#FFD700]/80"
+              title="Entrar no Modo Kids 64 (para crianças de 4 a 7 anos)"
+            >
+              <span>🧸</span>
+              <span>MODO KIDS (4–7)</span>
+            </button>
+          )}
           {onOpenLiveArena && (
             <button
               type="button"

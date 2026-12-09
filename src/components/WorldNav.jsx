@@ -10,6 +10,7 @@ import {
   MousePointer2,
   Bot,
   BookOpen,
+  Monitor,
   FlaskConical,
 } from 'lucide-react';
 import { WORLDS } from '../data';
@@ -24,7 +25,13 @@ function sumProgressStars(map) {
   );
 }
 
-export function WorldNav({ activeTab, onSelectTab, onStartLightning, playerProgress }) {
+export function WorldNav({
+  activeTab,
+  onSelectTab,
+  onStartLightning,
+  playerProgress,
+  hiddenActivities = [],
+}) {
   const getWorldStars = (worldId) => sumProgressStars(playerProgress?.[worldId]);
 
   const typingBestWpm = playerProgress?.digitacao?.bestWpm || 0;
@@ -35,6 +42,7 @@ export function WorldNav({ activeTab, onSelectTab, onStartLightning, playerProgr
   const robotStars = sumProgressStars(playerProgress?.robologico);
   const hardwareStudied = Object.keys(playerProgress?.hardware || {}).length;
   const shortcutsStars = sumProgressStars(playerProgress?.atalhos);
+  const systemStars = sumProgressStars(playerProgress?.sistema);
 
   const practicalGames = [
     {
@@ -54,7 +62,7 @@ export function WorldNav({ activeTab, onSelectTab, onStartLightning, playerProgr
       iconColor: 'text-[#00A859]',
       activeClass: 'btn-n64-green ring-3 ring-[#FFD700]',
       idleRing: 'ring-2 ring-[#22E584]/75',
-      badge: `${pcStars}/9★`,
+      badge: `${pcStars}/15★`,
       title: 'Jogo prático de montagem de computador',
     },
     {
@@ -104,10 +112,20 @@ export function WorldNav({ activeTab, onSelectTab, onStartLightning, playerProgr
       iconColor: 'text-[#D97706]',
       activeClass: 'btn-n64-yellow ring-3 ring-[#0C1530]',
       idleRing: 'ring-2 ring-[#FBBF24]/80',
-      badge: `${shortcutsStars}/9★`,
+      badge: `${shortcutsStars}/12★`,
       title: 'Laboratório prático de atalhos de teclado (Ctrl+C, V, Z, S...)',
     },
-  ];
+    {
+      id: 'sistema',
+      label: 'WINDOWS & WEB',
+      icon: Monitor,
+      iconColor: 'text-[#0284C7]',
+      activeClass: 'btn-n64-blue ring-3 ring-[#FFD700]',
+      idleRing: 'ring-2 ring-[#38BDF8]/80',
+      badge: `${systemStars}/6★`,
+      title: 'Simulador prático de Windows, pastas, Lixeira e Navegador Web',
+    },
+  ].filter((g) => !hiddenActivities.includes(g.id));
 
   return (
     <nav aria-label="Seleção de Mundos" className="max-w-6xl mx-auto px-3 sm:px-5 pt-1 pb-2.5 space-y-2">
@@ -250,55 +268,58 @@ export function WorldNav({ activeTab, onSelectTab, onStartLightning, playerProgr
         </button>
       </div>
 
-      {/* Faixa 2: Laboratório Prático dedicado (5 jogos práticos alinhados) */}
-      <div className="rounded-2xl bg-[#0C1530]/55 border-2 border-white/20 px-2.5 py-2 backdrop-blur-xs">
-        <div className="flex items-center gap-2 mb-1.5 px-0.5">
-          <FlaskConical className="w-3.5 h-3.5 text-[#22E584]" />
-          <span className="font-arcade text-[10px] sm:text-[11px] text-[#FFD700] tracking-wider">
-            LABORATÓRIO PRÁTICO (7 ATIVIDADES)
-          </span>
-          <div className="h-[1.5px] flex-1 bg-white/15 rounded-full" />
-        </div>
+      {/* Faixa 2: Laboratório Prático dedicado (oculta automaticamente se todas estiverem desativadas) */}
+      {practicalGames.length > 0 && (
+        <div className="rounded-2xl bg-[#0C1530]/55 border-2 border-white/20 px-2.5 py-2 backdrop-blur-xs">
+          <div className="flex items-center gap-2 mb-1.5 px-0.5">
+            <FlaskConical className="w-3.5 h-3.5 text-[#22E584]" />
+            <span className="font-arcade text-[10px] sm:text-[11px] text-[#FFD700] tracking-wider">
+              LABORATÓRIO PRÁTICO ({practicalGames.length}{' '}
+              {practicalGames.length === 1 ? 'ATIVIDADE' : 'ATIVIDADES'})
+            </span>
+            <div className="h-[1.5px] flex-1 bg-white/15 rounded-full" />
+          </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-1.5">
-          {practicalGames.map((game) => {
-            const Icon = game.icon;
-            const isActive = activeTab === game.id;
-            return (
-              <button
-                key={game.id}
-                type="button"
-                onClick={() => {
-                  soundEngine.playTab();
-                  onSelectTab(game.id);
-                }}
-                title={game.title}
-                className={`btn-n64 px-2.5 py-1.5 text-[10px] sm:text-[11px] font-arcade whitespace-nowrap ${
-                  isActive ? game.activeClass : `btn-n64-white ${game.idleRing}`
-                }`}
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <Icon
-                    className={`w-3.5 h-3.5 shrink-0 ${
-                      isActive ? 'text-[#FFD700]' : game.iconColor
-                    }`}
-                  />
-                  <span>{game.label}</span>
-                </span>
-                <span
-                  className={`shrink-0 px-1.5 py-0.5 rounded-md text-[9px] font-black border ${
-                    isActive
-                      ? 'bg-[#0C1530]/45 text-[#FFD700] border-white/30'
-                      : 'bg-slate-100 text-slate-700 border-slate-300'
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            {practicalGames.map((game) => {
+              const Icon = game.icon;
+              const isActive = activeTab === game.id;
+              return (
+                <button
+                  key={game.id}
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playTab();
+                    onSelectTab(game.id);
+                  }}
+                  title={game.title}
+                  className={`btn-n64 px-2.5 py-1.5 text-[10px] sm:text-[11px] font-arcade whitespace-nowrap ${
+                    isActive ? game.activeClass : `btn-n64-white ${game.idleRing}`
                   }`}
                 >
-                  {game.badge}
-                </span>
-              </button>
-            );
-          })}
+                  <span className="inline-flex items-center gap-1.5">
+                    <Icon
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        isActive ? 'text-[#FFD700]' : game.iconColor
+                      }`}
+                    />
+                    <span>{game.label}</span>
+                  </span>
+                  <span
+                    className={`shrink-0 px-1.5 py-0.5 rounded-md text-[9px] font-black border ${
+                      isActive
+                        ? 'bg-[#0C1530]/45 text-[#FFD700] border-white/30'
+                        : 'bg-slate-100 text-slate-700 border-slate-300'
+                    }`}
+                  >
+                    {game.badge}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
     </nav>
   );
 }

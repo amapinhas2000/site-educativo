@@ -11,6 +11,7 @@ export function TopHUD({
   theme = 'light',
   onToggleTheme,
   onOpenTechCard,
+  onOpenKidsMode,
   onLogout,
   onOpenTeacherMode,
   onGoHome,
@@ -72,6 +73,21 @@ export function TopHUD({
                 >
                   <span>🪪</span>
                   <span className="hidden sm:inline">Carteirinha</span>
+                </button>
+              )}
+
+              {onOpenKidsMode && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playTab();
+                    onOpenKidsMode();
+                  }}
+                  className="btn-n64 btn-n64-green px-2.5 py-1.5 text-[11px] font-arcade shrink-0 ring-2 ring-[#FFD700]/80"
+                  title="Abrir Modo Kids 64 (Atividades lúdicas para 4 a 7 anos)"
+                >
+                  <span>🧸</span>
+                  <span className="hidden sm:inline">MODO KIDS (4–7)</span>
                 </button>
               )}
             </div>

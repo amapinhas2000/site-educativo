@@ -12,6 +12,8 @@ const NON_WORLD_KEYS = new Set([
   'robologico',
   'hardware',
   'atalhos',
+  'kids',
+  'sistema',
   '_classroom',
 ]);
 

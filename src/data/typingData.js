@@ -248,8 +248,87 @@ export const TYPING_LEVELS = [
     ],
   },
   {
-    id: 'infinito',
+    id: 'nivel-simbolos',
     number: 5,
+    title: 'Nível 4B — Números e Símbolos',
+    subtitle: 'Palavras com números, @, ?, ! e pontuação para e-mails e senhas',
+    badge: 'E-MAIL & SENHA',
+    icon: '🔢',
+    defaultKeyboardOn: false,
+    targetCount: 12,
+    timePerWord: 13,
+    xpRewardBase: 110,
+    briefing: {
+      title: 'Dicas para Números, @ e Pontuação',
+      bullets: [
+        'Use a fileira de números no topo do teclado (ou o teclado numérico à direita) para digitar 0 a 9.',
+        'Para digitar @ (arroba), segure Shift e aperte o número 2! Para ! (exclamação), segure Shift + 1.',
+        'Ponto (.), vírgula (,) e interrogação (?) ficam na parte direita do teclado — digite com calma!',
+      ],
+    },
+    words: [
+      'saber64',
+      'nota10!',
+      'ola?',
+      'ok!',
+      'pc2026',
+      'turma64',
+      'sala04',
+      'vai!',
+      'top10!',
+      'nivel5!',
+      'web@br',
+      'wifi@64',
+      'byte@64',
+      'user@pc',
+      'jogo10!',
+      'tecla#1',
+      'cpu-64',
+      'link?ok',
+      'mouse2.0',
+      'disco500',
+      'aula@2026',
+      'senha123!',
+      'foto01.jpg',
+      'soma(2+2)',
+      'tudo bem?',
+      'aluno@escola',
+      'oi, tudo bem?',
+      'email@site.com',
+    ],
+  },
+  {
+    id: 'chuva-palavras',
+    number: 6,
+    title: 'Chuva de Palavras',
+    subtitle: 'Palavras caem do céu — digite antes que encostem no chão!',
+    badge: 'ARCADE 🌧️',
+    icon: '🌧️',
+    isRain: true,
+    defaultKeyboardOn: false,
+    targetCount: 999,
+    timePerWord: null,
+    xpRewardBase: 75,
+    briefing: {
+      title: 'Como Jogar a Chuva de Palavras',
+      bullets: [
+        'Palavras curtas caem devagar do topo da tela em direção à sua base!',
+        'Comece a digitar qualquer palavra da tela para travar a mira nela e destruí-la antes que toque o chão.',
+        'Você tem 3 corações (❤️ ❤️ ❤️) e a velocidade aumenta aos poucos — tente bater seu recorde!',
+      ],
+    },
+    words: [
+      'sol', 'lua', 'rede', 'cabo', 'site', 'tela', 'jogo', 'dado',
+      'chip', 'foto', 'som', 'web', 'link', 'wifi', 'byte', 'foco',
+      'base', 'mapa', 'casa', 'vida', 'nota', 'lago', 'fato', 'data',
+      'mouse', 'pasta', 'nuvem', 'senha', 'pixel', 'disco', 'fonte',
+      'tecla', 'email', 'drive', 'turbo', 'gamer', 'linux', 'virus',
+      'icone', 'cursor', 'backup',
+    ],
+  },
+  {
+    id: 'infinito',
+    number: 7,
     title: 'Modo Infinito (Recorde)',
     subtitle: 'Velocidade sobe a cada palavra — até onde você aguenta?',
     badge: 'RECORDE ⚡',
@@ -283,7 +362,7 @@ export function buildTypingQueue(levelId) {
 
   let pool = [];
   if (level.isInfinite) {
-    TYPING_LEVELS.filter((l) => !l.isDojo && !l.isInfinite).forEach((l) => {
+    TYPING_LEVELS.filter((l) => !l.isDojo && !l.isInfinite && !l.isRain).forEach((l) => {
       pool = pool.concat(l.words);
     });
   } else {
@@ -295,8 +374,8 @@ export function buildTypingQueue(levelId) {
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
 
-  if (level.isInfinite) {
-    // No modo infinito, ordena gradualmente das palavras mais curtas para frases mais longas
+  if (level.isInfinite || level.isRain) {
+    // No modo infinito ou chuva, ordena gradualmente das palavras mais curtas para mais longas
     return pool.sort((a, b) => a.length - b.length + (Math.random() * 6 - 3));
   }
 

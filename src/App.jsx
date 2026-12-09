@@ -56,6 +56,16 @@ const TechnicianCardModal = lazy(() =>
     default: m.TechnicianCardModal,
   }))
 );
+const KidsZoneView = lazy(() =>
+  import('./components/kids/KidsZoneView').then((m) => ({
+    default: m.KidsZoneView,
+  }))
+);
+const OSBrowserLabView = lazy(() =>
+  import('./components/osbrowser/OSBrowserLabView').then((m) => ({
+    default: m.OSBrowserLabView,
+  }))
+);
 
 function CartridgeLoadingFallback() {
   return (
@@ -100,6 +110,14 @@ export default function App() {
       return false;
     }
   });
+  const [hiddenActivities, setHiddenActivities] = useState(() => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem('saber64_hidden_activities') || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
   const [muted, setMuted] = useState(() => soundEngine.isMuted());
   const [theme, setTheme] = useState(() => {
     try {
@@ -110,6 +128,7 @@ export default function App() {
   });
   const [teacherOpen, setTeacherOpen] = useState(false);
   const [techCardOpen, setTechCardOpen] = useState(false);
+  const [kidsModeOpen, setKidsModeOpen] = useState(false);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -145,6 +164,33 @@ export default function App() {
       }
       return next;
     });
+  };
+
+  const handleToggleActivity = (activityId) => {
+    setHiddenActivities((prev) => {
+      const isCurrentlyHidden = prev.includes(activityId);
+      const next = isCurrentlyHidden
+        ? prev.filter((id) => id !== activityId)
+        : [...prev, activityId];
+      try {
+        localStorage.setItem('saber64_hidden_activities', JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      if (!isCurrentlyHidden && activeTab === activityId) {
+        setActiveTab('informatica');
+      }
+      return next;
+    });
+  };
+
+  const handleShowAllActivities = () => {
+    setHiddenActivities([]);
+    try {
+      localStorage.setItem('saber64_hidden_activities', '[]');
+    } catch {
+      // ignore
+    }
   };
 
   const syncFromStorage = useCallback(() => {
@@ -282,6 +328,24 @@ export default function App() {
     [currentPlayer, syncFromStorage]
   );
 
+  const handleSaveKidsResult = useCallback(
+    (result) => {
+      if (!currentPlayer) return;
+      storageService.saveKidsResult(currentPlayer.id, result);
+      syncFromStorage();
+    },
+    [currentPlayer, syncFromStorage]
+  );
+
+  const handleSaveSystemLabResult = useCallback(
+    (result) => {
+      if (!currentPlayer) return;
+      storageService.saveSystemLabResult(currentPlayer.id, result);
+      syncFromStorage();
+    },
+    [currentPlayer, syncFromStorage]
+  );
+
   // Ações do Modo Professor
   const handleResetPlayerProgress = async (playerId) => {
     await storageService.resetPlayerProgress(playerId);
@@ -332,7 +396,8 @@ export default function App() {
       activeTab === 'detetive' ||
       activeTab === 'mouse' ||
       activeTab === 'robologico' ||
-      activeTab === 'atalhos'
+      activeTab === 'atalhos' ||
+      activeTab === 'sistema'
       ? 'informatica'
       : activeTab
   );
@@ -342,7 +407,15 @@ export default function App() {
       {/* Grade 3D retrô animada no horizonte */}
       <div className="n64-grid-floor" aria-hidden="true" />
 
-      {!currentPlayer ? (
+      {kidsModeOpen ? (
+        <Suspense fallback={<CartridgeLoadingFallback />}>
+          <KidsZoneView
+            currentPlayer={currentPlayer}
+            onSaveKidsResult={handleSaveKidsResult}
+            onExit={() => setKidsModeOpen(false)}
+          />
+        </Suspense>
+      ) : !currentPlayer ? (
         guestArenaOpen ? (
           <div className="min-h-screen py-4">
             <Suspense fallback={<CartridgeLoadingFallback />}>
@@ -365,6 +438,7 @@ export default function App() {
             onToggleTheme={handleToggleTheme}
             onOpenTeacherMode={() => setTeacherOpen(true)}
             onOpenLiveArena={() => setGuestArenaOpen(true)}
+            onOpenKidsMode={() => setKidsModeOpen(true)}
           />
         )
       ) : (
@@ -377,6 +451,7 @@ export default function App() {
             theme={theme}
             onToggleTheme={handleToggleTheme}
             onOpenTechCard={() => setTechCardOpen(true)}
+            onOpenKidsMode={() => setKidsModeOpen(true)}
             onLogout={handleLogout}
             onOpenTeacherMode={() => setTeacherOpen(true)}
             onGoHome={() => {
@@ -395,6 +470,7 @@ export default function App() {
               }}
               onStartLightning={() => setActiveStage({ worldId: 'relampago', stageNumber: 1 })}
               playerProgress={currentPlayer.progress}
+              hiddenActivities={hiddenActivities}
             />
           )}
 
@@ -421,6 +497,12 @@ export default function App() {
                   setActiveStage(null);
                   setActiveTab('ranking');
                 }}
+              />
+            ) : activeTab === 'sistema' ? (
+              <OSBrowserLabView
+                currentPlayer={currentPlayer}
+                onSaveSystemLabResult={handleSaveSystemLabResult}
+                onExit={() => setActiveTab('informatica')}
               />
             ) : activeTab === 'atalhos' ? (
               <ShortcutsLabView
@@ -522,6 +604,9 @@ export default function App() {
         ranking={ranking}
         hideDemoProfiles={hideDemoProfiles}
         onToggleHideDemo={handleToggleHideDemo}
+        hiddenActivities={hiddenActivities}
+        onToggleActivity={handleToggleActivity}
+        onShowAllActivities={handleShowAllActivities}
         onResetPlayerProgress={handleResetPlayerProgress}
         onDeletePlayer={handleDeletePlayer}
         onUpdatePlayerPin={handleUpdatePlayerPin}

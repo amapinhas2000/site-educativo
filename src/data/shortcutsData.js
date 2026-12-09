@@ -110,6 +110,19 @@ export const SHORTCUT_LEVELS = [
     showAnswer: false,
     timePerMission: 11,
   },
+  {
+    id: 'atalho-4',
+    number: 4,
+    title: 'Nível 4 — Desafio do Editor Real',
+    shortTitle: 'Editor Real',
+    subtitle: '8 missões profissionais encadeando 3 a 4 atalhos em sequência com bônus de XP!',
+    badge: 'COMBO PRO 🔥',
+    color: 'from-[#7C3AED] to-[#4C1D95]',
+    xpBase: 200,
+    timed: false,
+    showAnswer: false,
+    timePerMission: 0,
+  },
 ];
 
 export const SHORTCUT_MISSIONS = {
@@ -343,6 +356,123 @@ export const SHORTCUT_MISSIONS = {
       steps: [
         { key: 'v', label: 'Colar troféu', hint: 'Ctrl + V' },
         { key: 's', label: 'Salvar recorde', hint: 'Ctrl + S' },
+      ],
+    },
+  ],
+
+  // =========================================================
+  // NÍVEL 4 — DESAFIO DO EDITOR REAL (8 missões com 3 a 4 atalhos)
+  // =========================================================
+  'atalho-4': [
+    {
+      id: 'm4-1',
+      title: 'Título em Destaque no Resumo',
+      story: 'Selecione o título, deixe em Negrito, copie e cole no resumo abaixo!',
+      docTitle: 'resumo_aula.txt',
+      docText: 'HARDWARE E SOFTWARE: A DUPLA DO COMPUTADOR',
+      hasTargetBox: true,
+      steps: [
+        { key: 'a', label: '1. Selecionar o título', hint: 'Use Ctrl + A.' },
+        { key: 'b', label: '2. Aplicar Negrito', hint: 'Use Ctrl + B.' },
+        { key: 'c', label: '3. Copiar título', hint: 'Use Ctrl + C.' },
+        { key: 'v', label: '4. Colar no resumo', hint: 'Use Ctrl + V.' },
+      ],
+    },
+    {
+      id: 'm4-2',
+      title: 'Copiar Trabalho e Salvar',
+      story: 'Selecione todo o parágrafo, copie para a Área de Transferência, cole no destino e salve!',
+      docTitle: 'pesquisa_web.txt',
+      docText: 'O SSD guarda arquivos muito mais rápido que um HD tradicional.',
+      hasTargetBox: true,
+      steps: [
+        { key: 'a', label: '1. Selecionar tudo', hint: 'Use Ctrl + A.' },
+        { key: 'c', label: '2. Copiar o texto', hint: 'Use Ctrl + C.' },
+        { key: 'v', label: '3. Colar no destino', hint: 'Use Ctrl + V.' },
+        { key: 's', label: '4. Salvar o arquivo', hint: 'Use Ctrl + S.' },
+      ],
+    },
+    {
+      id: 'm4-3',
+      title: 'Mover Aviso para o Mural',
+      story: 'Selecione o recado, recorte daqui, cole no mural oficial e salve sem perder nada!',
+      docTitle: 'mural_turma.txt',
+      docText: 'Sexta-feira: Torneio de Digitação e Monte seu PC 64!',
+      hasTargetBox: true,
+      steps: [
+        { key: 'a', label: '1. Selecionar recado', hint: 'Use Ctrl + A.' },
+        { key: 'x', label: '2. Recortar recado', hint: 'Use Ctrl + X.' },
+        { key: 'v', label: '3. Colar no mural', hint: 'Use Ctrl + V.' },
+        { key: 's', label: '4. Salvar mural', hint: 'Use Ctrl + S.' },
+      ],
+    },
+    {
+      id: 'm4-4',
+      title: 'Capa de Revista Nota 10',
+      story: 'Selecione o texto, aplique Negrito, adicione Itálico e salve a capa final!',
+      docTitle: 'revista_64.txt',
+      docText: 'Edição Especial: Jovens Técnicos de Informática',
+      steps: [
+        { key: 'a', label: '1. Selecionar tudo', hint: 'Use Ctrl + A.' },
+        { key: 'b', label: '2. Aplicar Negrito', hint: 'Use Ctrl + B.' },
+        { key: 'i', label: '3. Aplicar Itálico', hint: 'Use Ctrl + I.' },
+        { key: 's', label: '4. Salvar revista', hint: 'Use Ctrl + S.' },
+      ],
+    },
+    {
+      id: 'm4-5',
+      title: 'Resgate Pós-Bug e Cópia de Segurança',
+      story: 'O texto foi corrompido! Desfaça o erro, selecione tudo, copie para o backup e salve!',
+      docTitle: 'relatorio_lab.txt',
+      docText: '@@@ FALHA_SISTEMA_000 @@@',
+      restoredText: 'Todos os 12 componentes do PC foram testados e aprovados!',
+      steps: [
+        { key: 'z', label: '1. Desfazer corrupção', hint: 'Use Ctrl + Z.' },
+        { key: 'a', label: '2. Selecionar texto recuperado', hint: 'Use Ctrl + A.' },
+        { key: 'c', label: '3. Copiar para backup', hint: 'Use Ctrl + C.' },
+        { key: 's', label: '4. Salvar relatório', hint: 'Use Ctrl + S.' },
+      ],
+    },
+    {
+      id: 'm4-6',
+      title: 'Citação Estilizada no Slide',
+      story: 'Selecione a frase, deixe em Itálico, copie e cole na caixa do slide abaixo!',
+      docTitle: 'apresentacao.txt',
+      docText: '"A tecnologia é ainda melhor quando ajuda a aprender juntos."',
+      hasTargetBox: true,
+      steps: [
+        { key: 'a', label: '1. Selecionar frase', hint: 'Use Ctrl + A.' },
+        { key: 'i', label: '2. Aplicar Itálico', hint: 'Use Ctrl + I.' },
+        { key: 'c', label: '3. Copiar frase', hint: 'Use Ctrl + C.' },
+        { key: 'v', label: '4. Colar no slide', hint: 'Use Ctrl + V.' },
+      ],
+    },
+    {
+      id: 'm4-7',
+      title: 'Recuperar, Destacar e Salvar',
+      story: 'Alguém apagou o título do cartaz! Desfaça, selecione tudo, aplique Negrito e salve!',
+      docTitle: 'cartaz_feira.txt',
+      docText: '[TÍTULO APAGADO ACIDENTALMENTE]',
+      restoredText: 'FEIRA DIGITAL SABER64 — BEM-VINDOS!',
+      steps: [
+        { key: 'z', label: '1. Desfazer apagão', hint: 'Use Ctrl + Z.' },
+        { key: 'a', label: '2. Selecionar título', hint: 'Use Ctrl + A.' },
+        { key: 'b', label: '3. Aplicar Negrito', hint: 'Use Ctrl + B.' },
+        { key: 's', label: '4. Salvar cartaz', hint: 'Use Ctrl + S.' },
+      ],
+    },
+    {
+      id: 'm4-8',
+      title: 'Combo Mestre do Editor 64!',
+      story: 'Missão final! Recorte o certificado selecionado, cole na pasta de entrega e salve!',
+      docTitle: 'certificado_editor.txt',
+      docText: '🏅 CERTIFICADO: MESTRE DOS ATALHOS E EDITOR REAL 64!',
+      initialSelected: true,
+      hasTargetBox: true,
+      steps: [
+        { key: 'x', label: '1. Recortar certificado', hint: 'Use Ctrl + X.' },
+        { key: 'v', label: '2. Colar na entrega', hint: 'Use Ctrl + V.' },
+        { key: 's', label: '3. Salvar certificado', hint: 'Use Ctrl + S.' },
       ],
     },
   ],
