@@ -11,6 +11,7 @@ import {
   Bot,
   BookOpen,
   Monitor,
+  FileText,
   FlaskConical,
 } from 'lucide-react';
 import { WORLDS } from '../data';
@@ -43,6 +44,7 @@ export function WorldNav({
   const hardwareStudied = Object.keys(playerProgress?.hardware || {}).length;
   const shortcutsStars = sumProgressStars(playerProgress?.atalhos);
   const systemStars = sumProgressStars(playerProgress?.sistema);
+  const wordStars = sumProgressStars(playerProgress?.wordlab);
 
   const practicalGames = [
     {
@@ -124,6 +126,16 @@ export function WorldNav({
       idleRing: 'ring-2 ring-[#38BDF8]/80',
       badge: `${systemStars}/9★`,
       title: 'Simulador prático de Windows 7, pastas, Lixeira e Navegador Web',
+    },
+    {
+      id: 'wordlab',
+      label: 'MINI WORD 64',
+      icon: FileText,
+      iconColor: 'text-[#1D4ED8]',
+      activeClass: 'btn-n64-blue ring-3 ring-[#FFD700]',
+      idleRing: 'ring-2 ring-[#60A5FA]/80',
+      badge: `${wordStars}/9★`,
+      title: 'Oficina prática de formatação de texto em folha A4',
     },
   ].filter((g) => !hiddenActivities.includes(g.id));
 

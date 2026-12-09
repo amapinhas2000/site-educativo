@@ -66,6 +66,11 @@ const OSBrowserLabView = lazy(() =>
     default: m.OSBrowserLabView,
   }))
 );
+const WordLabView = lazy(() =>
+  import('./components/wordlab/WordLabView').then((m) => ({
+    default: m.WordLabView,
+  }))
+);
 
 function CartridgeLoadingFallback() {
   return (
@@ -335,6 +340,15 @@ export default function App() {
     [currentPlayer, syncFromStorage]
   );
 
+  const handleSaveWordLabResult = useCallback(
+    (result) => {
+      if (!currentPlayer) return;
+      storageService.saveWordLabResult(currentPlayer.id, result);
+      syncFromStorage();
+    },
+    [currentPlayer, syncFromStorage]
+  );
+
   // Ações do Modo Professor
   const handleResetPlayerProgress = async (playerId) => {
     await storageService.resetPlayerProgress(playerId);
@@ -536,6 +550,12 @@ export default function App() {
               <TypingGameView
                 currentPlayer={currentPlayer}
                 onSaveTypingResult={handleSaveTypingResult}
+                onExit={() => setActiveTab('informatica')}
+              />
+            ) : activeTab === 'wordlab' ? (
+              <WordLabView
+                currentPlayer={currentPlayer}
+                onSaveWordLabResult={handleSaveWordLabResult}
                 onExit={() => setActiveTab('informatica')}
               />
             ) : activeTab === 'arena' ? (

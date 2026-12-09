@@ -14,6 +14,7 @@ const NON_WORLD_KEYS = new Set([
   'atalhos',
   'kids',
   'sistema',
+  'wordlab',
   '_classroom',
 ]);
 
@@ -46,6 +47,7 @@ export function getPlayerAchievements(player) {
     (v) => v?.completed
   ).length;
   const shortcutsCompleted = Object.values(progress.atalhos || {}).some((v) => v?.completed);
+  const wordLabCompleted = Object.values(progress.wordlab || {}).some((v) => v?.completed);
 
   const list = [
     {
@@ -143,6 +145,14 @@ export function getPlayerAchievements(player) {
       desc: 'Concluiu um nível no Laboratório de Atalhos 64',
       unlocked: shortcutsCompleted,
       color: '#D97706',
+    },
+    {
+      id: 'word-writer',
+      icon: '📄',
+      title: 'Escritor 64',
+      desc: 'Concluiu um nível de formatação no Mini Word 64',
+      unlocked: wordLabCompleted,
+      color: '#1D4ED8',
     },
   ];
 

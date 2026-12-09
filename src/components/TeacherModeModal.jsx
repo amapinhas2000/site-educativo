@@ -26,8 +26,9 @@ const PRACTICAL_ACTIVITIES = [
   { id: 'hardware', label: 'Conhecendo o PC', emoji: '📖', desc: 'Guia visual com 12 fotos + Hardware vs Software' },
   { id: 'mouse', label: 'Academia do Mouse', emoji: '🖱️', desc: 'Cliques, botão direito, arrastar e scroll' },
   { id: 'atalhos', label: 'Atalhos 64', emoji: '⚡', desc: 'Prática real de Ctrl+C, V, Z, S no Bloco 64' },
-  { id: 'sistema', label: 'Windows & Web', emoji: '🪟', desc: 'Simulador de janelas, pastas, Lixeira e navegador' },
-  { id: 'robologico', label: 'Robô Lógico', emoji: '🤖', desc: 'Lógica de programação em blocos' },
+  { id: 'sistema', label: 'Windows & Web', emoji: '🪟', desc: 'Simulador Windows 7 Aero, pastas, Lixeira e navegador' },
+  { id: 'wordlab', label: 'Mini Word 64', emoji: '📄', desc: 'Oficina de formatação de texto em folha A4' },
+  { id: 'robologico', label: 'Robô Lógico', emoji: '🤖', desc: 'Lógica de programação (setinhas e blocos)' },
   { id: 'detetive', label: 'Detetive de Golpes', emoji: '🛡️', desc: 'Investigação de golpes e segurança digital' },
 ];
 

@@ -96,6 +96,7 @@ export function computePlayerStats(player) {
       worldKey === 'atalhos' ||
       worldKey === 'kids' ||
       worldKey === 'sistema' ||
+      worldKey === 'wordlab' ||
       worldKey === '_classroom'
     ) {
       return;
