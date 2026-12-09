@@ -2,6 +2,10 @@
  * Sistema de Níveis, Títulos, Combos e Estrelas do Saber64
  */
 
+import { WORLDS } from '../data/worldsMeta';
+
+export const TOTAL_WORLD_STAGES = WORLDS.reduce((sum, w) => sum + w.stages.length, 0);
+
 export const LEVELS = [
   { level: 1, minXp: 0, title: 'Novato 64', color: '#00A859' },
   { level: 2, minXp: 180, title: 'Caçador de Moedas', color: '#2563EB' },

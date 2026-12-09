@@ -236,7 +236,7 @@ export function WorldNav({
                   }`}
                 >
                   <PowerStar size={11} filled={stars > 0} />
-                  {stars}/15
+                  {stars}/{world.stages.length * 3}
                 </span>
               </div>
 

@@ -4,6 +4,8 @@
  * 5 Fases × 18 Perguntas = 90 Desafios bem fáceis, visuais e divertidos!
  */
 
+import { informaticaSeason2Stages } from './informaticaSeason2Data';
+
 export const informaticaStages = {
   // =========================================================================
   // FASE 1: Conhecendo o PC (18 perguntas — Só o que a criança VÊ na mesa!)
@@ -1074,4 +1076,5 @@ export const informaticaStages = {
       explanation: 'Todo mundo está aprendendo! Pedir ajuda ao professor é sempre a melhor escolha!',
     },
   ],
+  ...informaticaSeason2Stages,
 };

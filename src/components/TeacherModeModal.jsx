@@ -17,6 +17,10 @@ import {
 } from 'lucide-react';
 import { RetroAvatar, PowerStar } from './N64Art';
 import { soundEngine } from '../utils/soundEngine';
+import { TOTAL_WORLD_STAGES } from '../utils/levelSystem';
+import { WORLDS } from '../data/worldsMeta';
+
+const INF_TOTAL_STAGES = WORLDS.find((w) => w.id === 'informatica')?.stages.length || 10;
 
 const TEACHER_PIN = '6464';
 
@@ -540,7 +544,7 @@ export function TeacherModeModal({
 
                             <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-extrabold">
                               <span className="px-2 py-0.5 rounded-lg bg-[#FEF3C7] border border-[#F59E0B] text-[#92400E]">
-                                ⭐ Fases: {p.completedStages}/25 (Inf: {summary.infCompleted}/5)
+                                ⭐ Fases: {p.completedStages}/{TOTAL_WORLD_STAGES} (Inf: {summary.infCompleted}/{INF_TOTAL_STAGES})
                               </span>
                               <span className="px-2 py-0.5 rounded-lg bg-[#DBEAFE] border border-[#3B82F6] text-[#1E3A8A]">
                                 ⌨️ Melhor PPM: {summary.bestWpm}

@@ -37,7 +37,7 @@ export function getStageQuestions(worldId, stageNumber) {
 export function generateLightningChallenge(count = 5) {
   const pool = [];
   WORLDS.forEach((w) => {
-    for (let s = 1; s <= 5; s += 1) {
+    for (let s = 1; s <= w.stages.length; s += 1) {
       const qs = getStageQuestions(w.id, s);
       qs.forEach((q) => {
         pool.push({

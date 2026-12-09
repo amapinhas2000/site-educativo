@@ -50,6 +50,9 @@ export function getPlayerAchievements(player) {
   const shortcutsCompleted = Object.values(progress.atalhos || {}).some((v) => v?.completed);
   const wordLabCompleted = Object.values(progress.wordlab || {}).some((v) => v?.completed);
   const paintCompleted = Object.values(progress.paint || {}).some((v) => v?.completed);
+  const season2CompletedCount = [6, 7, 8, 9, 10].filter(
+    (n) => Boolean(progress.informatica?.[n]?.completed)
+  ).length;
 
   const list = [
     {
@@ -163,6 +166,14 @@ export function getPlayerAchievements(player) {
       desc: 'Concluiu um desafio criativo no Estúdio Paint 64',
       unlocked: paintCompleted,
       color: '#DB2777',
+    },
+    {
+      id: 'season2-legend',
+      icon: '🚀',
+      title: 'Lenda da Temporada 2',
+      desc: 'Zerou todas as Fases 6 a 10 do Mundo dos Bytes',
+      unlocked: season2CompletedCount >= 5,
+      color: '#7C3AED',
     },
   ];
 

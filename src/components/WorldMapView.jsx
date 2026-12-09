@@ -22,12 +22,12 @@ const TRAIL_SEGMENTS = [
   { from: 4, to: 5, d: 'M 710 110 C 785 110, 825 248, 890 248' },
 ];
 
-function getHighestStageInWorld(player, worldId) {
+function getHighestStageInWorld(player, worldId, totalStages = 5) {
   const map = player?.progress?.[worldId] || {};
   let highest = 1;
-  for (let s = 1; s <= 5; s += 1) {
+  for (let s = 1; s <= totalStages; s += 1) {
     if (map[s]?.completed) {
-      highest = Math.min(5, s + 1);
+      highest = Math.min(totalStages, s + 1);
     }
   }
   return highest;
@@ -42,8 +42,14 @@ export function WorldMapView({
   onStartStage,
   onOpenRanking,
 }) {
+  const hasSeason2 = world.stages.length > 5;
+
   const isStageUnlocked = (stageNumber) => {
     if (stageNumber === 1) return true;
+    // Fase 6 (Temporada 2) liberada para quem já concluiu a Fase 1 ou a Fase 5!
+    if (stageNumber === 6 && hasSeason2) {
+      return Boolean(worldProgress[1]?.completed || worldProgress[5]?.completed);
+    }
     return Boolean(worldProgress[stageNumber - 1]?.completed);
   };
 
@@ -51,10 +57,17 @@ export function WorldMapView({
     world.stages.find((s) => isStageUnlocked(s.number) && !worldProgress[s.number]?.completed)
       ?.number || world.stages.length;
 
+  const [season, setSeason] = useState(() => (hasSeason2 && nextAvailableStage >= 6 ? 2 : 1));
   const [selectedStageNum, setSelectedStageNum] = useState(nextAvailableStage);
 
+  const visibleStages = hasSeason2
+    ? season === 2
+      ? world.stages.slice(5, 10)
+      : world.stages.slice(0, 5)
+    : world.stages;
+
   const selectedStage =
-    world.stages.find((s) => s.number === selectedStageNum) || world.stages[0];
+    visibleStages.find((s) => s.number === selectedStageNum) || visibleStages[0];
   const selectedUnlocked = isStageUnlocked(selectedStage.number);
   const selectedRecord = worldProgress[selectedStage.number] || {
     completed: false,
@@ -62,9 +75,24 @@ export function WorldMapView({
     bestScore: 0,
   };
 
-  // Avatar do jogador fica sempre no nó selecionado (se desbloqueado) ou na última fase liberada
-  const avatarStageNum = selectedUnlocked ? selectedStage.number : nextAvailableStage;
-  const avatarPos = NODE_POSITIONS[avatarStageNum - 1] || NODE_POSITIONS[0];
+  const handleSwitchSeason = (nextSeason) => {
+    if (nextSeason === season) return;
+    soundEngine.playTab();
+    setSeason(nextSeason);
+    const targetStages = nextSeason === 2 ? world.stages.slice(5, 10) : world.stages.slice(0, 5);
+    const preferred =
+      targetStages.find((s) => isStageUnlocked(s.number) && !worldProgress[s.number]?.completed) ||
+      targetStages[0];
+    if (preferred) setSelectedStageNum(preferred.number);
+  };
+
+  // Avatar do jogador fica no nó selecionado da temporada visível (se desbloqueado)
+  const avatarStageNum = selectedUnlocked ? selectedStage.number : visibleStages[0]?.number || 1;
+  const avatarLocalIdx = Math.max(
+    0,
+    visibleStages.findIndex((s) => s.number === avatarStageNum)
+  );
+  const avatarPos = NODE_POSITIONS[avatarLocalIdx] || NODE_POSITIONS[0];
 
   const totalWorldStars = Object.values(worldProgress).reduce(
     (sum, s) => sum + (s?.stars || 0),
@@ -88,7 +116,9 @@ export function WorldMapView({
       : ranking[1] && ranking[1].id !== currentPlayerId
       ? ranking[1]
       : null;
-  const mapRivalStage = mapRival ? getHighestStageInWorld(mapRival, world.id) : null;
+  const mapRivalStage = mapRival
+    ? getHighestStageInWorld(mapRival, world.id, world.stages.length)
+    : null;
 
   const handleNodeClick = (stage) => {
     const unlocked = isStageUnlocked(stage.number);
@@ -165,6 +195,33 @@ export function WorldMapView({
         </div>
       </div>
 
+      {/* Alternador de Temporadas (quando o mundo possui Temporada 2) */}
+      {hasSeason2 && (
+        <div className="flex flex-wrap items-center justify-center gap-2 mb-3">
+          <button
+            type="button"
+            onClick={() => handleSwitchSeason(1)}
+            className={`btn-n64 px-4 py-2 text-xs sm:text-sm font-arcade ${
+              season === 1 ? 'btn-n64-blue ring-3 ring-[#FFD700]' : 'btn-n64-white opacity-90'
+            }`}
+          >
+            <span>🗺️ TEMPORADA 1 (FASES 1–5)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSwitchSeason(2)}
+            className={`btn-n64 px-4 py-2 text-xs sm:text-sm font-arcade ${
+              season === 2 ? 'btn-n64-purple ring-3 ring-[#FFD700]' : 'btn-n64-white opacity-90'
+            }`}
+          >
+            <span>🚀 TEMPORADA 2 (FASES 6–10)</span>
+            <span className="px-1.5 py-0.5 rounded bg-[#FFD700] text-[#0C1530] text-[9px] font-black">
+              NOVO!
+            </span>
+          </button>
+        </div>
+      )}
+
       {/* ================================================================
           MAPA DE AVENTURA INTERATIVO (ESTILO SUPER MARIO WORLD / CRASH)
          ================================================================ */}
@@ -180,7 +237,8 @@ export function WorldMapView({
           aria-hidden="true"
         >
           {TRAIL_SEGMENTS.map((seg) => {
-            const segUnlocked = isStageUnlocked(seg.to);
+            const targetStageNum = visibleStages[seg.to - 1]?.number;
+            const segUnlocked = targetStageNum ? isStageUnlocked(targetStageNum) : false;
             return (
               <g key={`${seg.from}-${seg.to}`}>
                 {/* Contorno escuro N64 da trilha */}
@@ -220,8 +278,8 @@ export function WorldMapView({
           })}
         </svg>
 
-        {/* Pedestais das 5 Fases ao longo da trilha */}
-        {world.stages.map((stage, idx) => {
+        {/* Pedestais das 5 Fases da Temporada Visível */}
+        {visibleStages.map((stage, idx) => {
           const pos = NODE_POSITIONS[idx] || NODE_POSITIONS[0];
           const unlocked = isStageUnlocked(stage.number);
           const isSelected = selectedStage.number === stage.number;
