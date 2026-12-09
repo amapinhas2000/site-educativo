@@ -149,6 +149,12 @@ class RetroSoundEngine {
     });
   }
 
+  /** Nota musical suave para o Piano 64 (Web Audio API) */
+  playPianoNote(freq = 261.63, duration = 0.45) {
+    this._playTone(freq, duration, { type: 'triangle', volume: 0.18 });
+    this._playTone(freq * 2, duration * 0.7, { type: 'sine', volume: 0.06, delay: 0.01 });
+  }
+
   /** Fanfarra de Subida de Nível (Level Up!) */
   playLevelUp() {
     const notes = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1318.5];

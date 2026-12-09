@@ -10,6 +10,12 @@ import {
 import { ConfettiBurst, PowerStar } from '../N64Art';
 import { soundEngine } from '../../utils/soundEngine';
 import { speakTextPTBR, stopSpeaking } from '../../utils/speechHelper';
+import {
+  KidsMemoryGame,
+  KidsSortBoxesGame,
+  KidsCountStarsGame,
+  KidsPianoGame,
+} from './KidsExtraGames';
 
 // =========================================================================
 // DADOS DAS ATIVIDADES DO MODO KIDS (4–7 ANOS)
@@ -479,6 +485,58 @@ export function KidsZoneView({ currentPlayer, onSaveKidsResult, onExit }) {
         bg: 'from-[#A855F7] to-[#6B21A8]',
         onOpen: openPaintActivity,
       },
+      {
+        id: 'memory',
+        emoji: '🧠',
+        title: 'MEMÓRIA DO PC',
+        subtitle: 'Encontre os pares das peças!',
+        speakText: 'Memória do PC! Vire duas cartas para encontrar os pares das peças do computador!',
+        bg: 'from-[#FB923C] to-[#EA580C]',
+        onOpen: () => {
+          soundEngine.playClick();
+          setActivity('memory');
+          speak('Memória do PC! Clique em duas cartas para encontrar os pares das peças do computador!');
+        },
+      },
+      {
+        id: 'sort',
+        emoji: '🧺',
+        title: 'GUARDA-CAIXAS',
+        subtitle: 'Arraste cada figura para a caixa certa!',
+        speakText: 'Guarda Caixas! Arraste ou clique em cada figura para guardar na caixa certa!',
+        bg: 'from-[#EC4899] to-[#BE185D]',
+        onOpen: () => {
+          soundEngine.playClick();
+          setActivity('sort');
+          speak('Guarda Caixas! Arraste cada figura para a caixa certa, ou clique na figura e depois na caixa!');
+        },
+      },
+      {
+        id: 'count',
+        emoji: '🔢',
+        title: 'CONTA-ESTRELAS',
+        subtitle: 'Conte e aperte o número no teclado!',
+        speakText: 'Conta Estrelas! Conte quantas figuras aparecem e aperte o número no teclado!',
+        bg: 'from-[#06B6D4] to-[#0E7490]',
+        onOpen: () => {
+          soundEngine.playClick();
+          setActivity('count');
+          speak('Conta Estrelas! Conte quantas figuras você vê e aperte o número no teclado!');
+        },
+      },
+      {
+        id: 'piano',
+        emoji: '🎹',
+        title: 'PIANO 64',
+        subtitle: 'Toque músicas e siga as cores!',
+        speakText: 'Piano 64! Aperte as teclas coloridas para tocar músicas ou brincar de Siga as Cores!',
+        bg: 'from-[#6366F1] to-[#3730A3]',
+        onOpen: () => {
+          soundEngine.playClick();
+          setActivity('piano');
+          speak('Piano 64! Aperte as teclas coloridas ou os números de um a sete para tocar músicas!');
+        },
+      },
     ];
 
     return (
@@ -492,12 +550,12 @@ export function KidsZoneView({ currentPlayer, onSaveKidsResult, onExit }) {
               🧸 BEM-VINDO AO KIDS 64!
             </h1>
             <p className="text-sm sm:text-base font-bold text-sky-100">
-              Escolha um dos 4 joguinhos gigantes abaixo para começar!
+              Escolha um dos 8 joguinhos gigantes abaixo para começar!
             </p>
             <button
               type="button"
               onClick={() =>
-                speak('Bem-vindo ao Kids 64! Escolha um dos quatro joguinhos coloridos na tela para brincar e aprender!')
+                speak('Bem-vindo ao Kids 64! Escolha um dos oito joguinhos coloridos na tela para brincar e aprender!')
               }
               className="btn-n64 btn-n64-yellow px-4 py-2 text-xs sm:text-sm font-arcade mt-1"
             >
@@ -563,6 +621,35 @@ export function KidsZoneView({ currentPlayer, onSaveKidsResult, onExit }) {
             })}
           </div>
         </section>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // ATIVIDADES 5 A 8: MEMÓRIA DO PC, GUARDA-CAIXAS, CONTA-ESTRELAS E PIANO 64
+  // =========================================================================
+  if (
+    activity === 'memory' ||
+    activity === 'sort' ||
+    activity === 'count' ||
+    activity === 'piano'
+  ) {
+    return (
+      <div className="min-h-screen pb-8">
+        <ConfettiBurst active={confetti} />
+        {renderKidsHeader()}
+        {activity === 'memory' && (
+          <KidsMemoryGame speak={speak} onCelebrate={triggerCelebration} />
+        )}
+        {activity === 'sort' && (
+          <KidsSortBoxesGame speak={speak} onCelebrate={triggerCelebration} />
+        )}
+        {activity === 'count' && (
+          <KidsCountStarsGame speak={speak} onCelebrate={triggerCelebration} />
+        )}
+        {activity === 'piano' && (
+          <KidsPianoGame speak={speak} onCelebrate={triggerCelebration} />
+        )}
       </div>
     );
   }
