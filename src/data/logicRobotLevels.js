@@ -12,6 +12,11 @@ export const DIRECTION_VECTORS = {
 
 export const ROBOT_TIPS = [
   {
+    emoji: '🎮',
+    title: 'Setinhas ou Blocos!',
+    text: 'Escolha "Controle Direto" para guiar o robô ao vivo com as setinhas do teclado (⬆️ ⬇️ ⬅️ ➡️) ou "Modo Programação" para montar com blocos!',
+  },
+  {
     emoji: '🧩',
     title: 'O que é um Algoritmo?',
     text: 'É uma sequência ordenada de passos para resolver um desafio — igual a uma receita de bolo!',
@@ -257,4 +262,43 @@ export function compileProgram(blocks) {
   }
 
   return { ok: true, steps };
+}
+
+/**
+ * Calcula o menor número de movimentos (em 4 direções) do início até a Estrela 64
+ * para definir a meta de 3 estrelas no Modo Controle Direto.
+ */
+export function getIdealDirectMoves(level) {
+  if (!level) return 5;
+  const blocked = new Set([
+    ...level.walls.map((w) => `${w.r}-${w.c}`),
+    ...level.viruses.map((v) => `${v.r}-${v.c}`),
+  ]);
+  const visited = new Set([`${level.start.r}-${level.start.c}`]);
+  const queue = [{ r: level.start.r, c: level.start.c, dist: 0 }];
+
+  while (queue.length > 0) {
+    const cur = queue.shift();
+    if (cur.r === level.goal.r && cur.c === level.goal.c) {
+      return cur.dist;
+    }
+    for (let d = 0; d < 4; d += 1) {
+      const vec = DIRECTION_VECTORS[d];
+      const nr = cur.r + vec.dr;
+      const nc = cur.c + vec.dc;
+      const key = `${nr}-${nc}`;
+      if (
+        nr >= 0 &&
+        nr < level.gridSize &&
+        nc >= 0 &&
+        nc < level.gridSize &&
+        !blocked.has(key) &&
+        !visited.has(key)
+      ) {
+        visited.add(key);
+        queue.push({ r: nr, c: nc, dist: cur.dist + 1 });
+      }
+    }
+  }
+  return level.idealBlocks || 6;
 }

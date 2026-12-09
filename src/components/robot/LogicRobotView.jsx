@@ -13,12 +13,15 @@ import {
   CheckCircle2,
   Repeat,
   Bot,
+  Gamepad2,
+  Puzzle,
 } from 'lucide-react';
 import {
   DIRECTION_VECTORS,
   ROBOT_TIPS,
   LOGIC_ROBOT_LEVELS,
   compileProgram,
+  getIdealDirectMoves,
 } from '../../data/logicRobotLevels';
 import { ConfettiBurst, PowerStar } from '../N64Art';
 import { soundEngine } from '../../utils/soundEngine';
@@ -157,6 +160,7 @@ function HazardVirusSVG() {
 
 export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
   const [mode, setMode] = useState('hub'); // 'hub' | 'playing'
+  const [controlMode, setControlMode] = useState('direct'); // 'direct' | 'blocks'
   const [levelId, setLevelId] = useState('robo-1');
 
   // Fila de blocos programados pelo aluno
@@ -172,11 +176,21 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
   const [showHint, setShowHint] = useState(false);
   const [winSummary, setWinSummary] = useState(null);
 
+  // Estado específico do Modo Controle Direto (Setinhas)
+  const [directMoves, setDirectMoves] = useState(0);
+  const [activeKeyDir, setActiveKeyDir] = useState(null);
+  const [boardShake, setBoardShake] = useState(false);
+  const [virusResetting, setVirusResetting] = useState(false);
+
   // Estado interno para execução passo a passo
   const [stepCursor, setStepCursor] = useState(0);
   const [compiledSteps, setCompiledSteps] = useState([]);
 
   const timerRef = useRef(null);
+  const virusTimerRef = useRef(null);
+  const keyFlashTimerRef = useRef(null);
+  const shakeTimerRef = useRef(null);
+  const directStateRef = useRef({});
 
   const robotProgress = currentPlayer?.progress?.robologico || {};
   const totalStarsEarned = LOGIC_ROBOT_LEVELS.reduce(
@@ -186,11 +200,24 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
 
   const currentLevel =
     LOGIC_ROBOT_LEVELS.find((l) => l.id === levelId) || LOGIC_ROBOT_LEVELS[0];
+  const idealDirectMoves = getIdealDirectMoves(currentLevel);
 
   const clearRunTimer = () => {
     if (timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
+    }
+    if (virusTimerRef.current) {
+      clearTimeout(virusTimerRef.current);
+      virusTimerRef.current = null;
+    }
+    if (keyFlashTimerRef.current) {
+      clearTimeout(keyFlashTimerRef.current);
+      keyFlashTimerRef.current = null;
+    }
+    if (shakeTimerRef.current) {
+      clearTimeout(shakeTimerRef.current);
+      shakeTimerRef.current = null;
     }
   };
 
@@ -210,6 +237,19 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
     setCompiledSteps([]);
     setWinSummary(null);
     setStatusMessage('');
+    setDirectMoves(0);
+    setActiveKeyDir(null);
+    setBoardShake(false);
+    setVirusResetting(false);
+  };
+
+  const switchControlMode = (nextMode) => {
+    if (nextMode === controlMode) return;
+    soundEngine.playTab();
+    setControlMode(nextMode);
+    if (mode === 'playing') {
+      resetRobotToStart();
+    }
   };
 
   const openLevel = (id) => {
@@ -488,6 +528,199 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
   };
 
   // =========================================================
+  // MODO CONTROLE DIRETO (SETINHAS / WASD EM TEMPO REAL)
+  // =========================================================
+  const triggerBoardShake = () => {
+    if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current);
+    setBoardShake(true);
+    shakeTimerRef.current = setTimeout(() => setBoardShake(false), 320);
+  };
+
+  const handleDirectVictory = (movesUsed, lvl, idealMoves) => {
+    const isOptimal = movesUsed <= idealMoves;
+    const stars = isOptimal ? 3 : 2;
+    const xpEarned = lvl.xpBase + (isOptimal ? 35 : 10);
+
+    soundEngine.playVictory();
+    setExecState('won');
+    setStatusMessage(
+      isOptimal
+        ? `🏆 PERFEITO! Você chegou à Estrela 64 em ${movesUsed} movimentos (3 estrelas)!`
+        : `🎉 Muito bem! Chegou à Estrela em ${movesUsed} movimentos! Tente fazer em até ${idealMoves} para 3 estrelas.`
+    );
+
+    const summary = {
+      levelId: lvl.id,
+      blocksUsed: movesUsed,
+      idealBlocks: idealMoves,
+      stars,
+      xpEarned,
+      passed: true,
+      modeUsed: 'direct',
+    };
+    setWinSummary(summary);
+    onSaveRobotResult?.(summary);
+  };
+
+  const handleDirectMove = (dir) => {
+    const s = directStateRef.current;
+    if (s.execState === 'won' || s.virusResetting) return;
+
+    if (keyFlashTimerRef.current) clearTimeout(keyFlashTimerRef.current);
+    setActiveKeyDir(dir);
+    keyFlashTimerRef.current = setTimeout(() => setActiveKeyDir(null), 180);
+
+    const lvl = s.currentLevel;
+    const vec = DIRECTION_VECTORS[dir];
+    const nr = s.robot.r + vec.dr;
+    const nc = s.robot.c + vec.dc;
+
+    const outOfBounds = nr < 0 || nr >= lvl.gridSize || nc < 0 || nc >= lvl.gridSize;
+    const hitWall = !outOfBounds && lvl.walls.some((w) => w.r === nr && w.c === nc);
+
+    if (outOfBounds || hitWall) {
+      setRobot((prev) => ({ ...prev, dir }));
+      soundEngine.playWrong();
+      triggerBoardShake();
+      setStatusMessage(
+        outOfBounds
+          ? '🚧 Ops! Fim do tabuleiro! Tente outra direção.'
+          : '🧱 Ops! Parede! Tente contornar por outro caminho.'
+      );
+      return;
+    }
+
+    const hitVirus = lvl.viruses.some((v) => v.r === nr && v.c === nc);
+    if (hitVirus) {
+      setRobot({ r: nr, c: nc, dir });
+      setExecState('bug');
+      setVirusResetting(true);
+      soundEngine.playWrong();
+      triggerBoardShake();
+      setStatusMessage('👾 Cuidado com o vírus! Voltando ao início para tentar de novo...');
+
+      if (virusTimerRef.current) clearTimeout(virusTimerRef.current);
+      virusTimerRef.current = setTimeout(() => {
+        setRobot({ ...lvl.start });
+        setVisitedCells([`${lvl.start.r}-${lvl.start.c}`]);
+        setDirectMoves(0);
+        setExecState('idle');
+        setVirusResetting(false);
+        setStatusMessage('🤖 Robô pronto no início! Use as setinhas para desviar do vírus.');
+      }, 650);
+      return;
+    }
+
+    const nextMoves = s.directMoves + 1;
+    const nextPos = { r: nr, c: nc, dir };
+    setRobot(nextPos);
+    setDirectMoves(nextMoves);
+    setExecState('idle');
+    setVisitedCells((prev) => {
+      const key = `${nr}-${nc}`;
+      return prev.includes(key) ? prev : [...prev, key];
+    });
+
+    const reachedGoal = lvl.goal.r === nr && lvl.goal.c === nc;
+    if (reachedGoal) {
+      handleDirectVictory(nextMoves, lvl, s.idealDirectMoves);
+      return;
+    }
+
+    soundEngine.playClick();
+    setStatusMessage(`🤖 Moveu para ${vec.label} (${nextMoves} ${nextMoves === 1 ? 'movimento' : 'movimentos'})`);
+  };
+
+  useEffect(() => {
+    directStateRef.current = {
+      robot,
+      execState,
+      virusResetting,
+      directMoves,
+      currentLevel,
+      idealDirectMoves,
+    };
+  }, [robot, execState, virusResetting, directMoves, currentLevel, idealDirectMoves]);
+
+  useEffect(() => {
+    if (mode !== 'playing' || controlMode !== 'direct') return undefined;
+
+    const onKeyDown = (e) => {
+      const tag = e.target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea') return;
+
+      const key = e.key;
+      if (key === 'ArrowUp' || key === 'ArrowDown' || key === 'ArrowLeft' || key === 'ArrowRight') {
+        e.preventDefault();
+      }
+
+      if (key === 'ArrowUp' || key === 'w' || key === 'W') {
+        handleDirectMove(0);
+      } else if (key === 'ArrowRight' || key === 'd' || key === 'D') {
+        handleDirectMove(1);
+      } else if (key === 'ArrowDown' || key === 's' || key === 'S') {
+        handleDirectMove(2);
+      } else if (key === 'ArrowLeft' || key === 'a' || key === 'A') {
+        handleDirectMove(3);
+      } else if (key === 'Enter' && directStateRef.current.execState === 'won') {
+        const curLvl = directStateRef.current.currentLevel;
+        const nxt = LOGIC_ROBOT_LEVELS.find((l) => l.number === curLvl.number + 1);
+        if (nxt) {
+          e.preventDefault();
+          openLevel(nxt.id);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, controlMode]);
+
+  const renderModeSwitcher = (compact = false) => (
+    <div
+      className={`flex flex-wrap items-center justify-center gap-2 ${
+        compact ? '' : 'panel-n64 bg-[#0C1530] p-2.5'
+      }`}
+    >
+      <button
+        type="button"
+        onClick={() => switchControlMode('direct')}
+        className={`btn-n64 ${
+          compact ? 'px-3 py-1.5 text-[11px]' : 'px-4 py-2 text-xs sm:text-sm'
+        } font-arcade ${
+          controlMode === 'direct'
+            ? 'btn-n64-green ring-3 ring-[#FFD700]'
+            : 'btn-n64-white opacity-90'
+        }`}
+      >
+        <Gamepad2 className="w-4 h-4 shrink-0" />
+        <span>🎮 CONTROLE DIRETO (SETINHAS)</span>
+        {!compact && (
+          <span className="px-1.5 py-0.5 rounded bg-[#FFD700] text-[#0C1530] text-[9px] font-black">
+            INICIANTES
+          </span>
+        )}
+      </button>
+
+      <button
+        type="button"
+        onClick={() => switchControlMode('blocks')}
+        className={`btn-n64 ${
+          compact ? 'px-3 py-1.5 text-[11px]' : 'px-4 py-2 text-xs sm:text-sm'
+        } font-arcade ${
+          controlMode === 'blocks'
+            ? 'btn-n64-purple ring-3 ring-[#FFD700]'
+            : 'btn-n64-white opacity-90'
+        }`}
+      >
+        <Puzzle className="w-4 h-4 shrink-0" />
+        <span>🧩 MODO PROGRAMAÇÃO (BLOCOS)</span>
+      </button>
+    </div>
+  );
+
+  // =========================================================
   // TELA 1: HUB DO ROBÔ LÓGICO 64 (DICAS + 8 FASES)
   // =========================================================
   if (mode === 'hub') {
@@ -508,7 +741,7 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
                   ROBÔ LÓGICO 64
                 </h1>
                 <p className="text-xs sm:text-sm text-sky-100 font-bold mt-0.5">
-                  Monte algoritmos com blocos de comandos para guiar o robô até a Estrela 64!
+                  Guie o robô até a Estrela 64 com as setinhas do teclado ou programando blocos de comandos!
                 </p>
               </div>
             </div>
@@ -535,6 +768,9 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
           </div>
         </div>
 
+        {/* Seletor dos 2 Modos de Controle */}
+        {renderModeSwitcher(false)}
+
         {/* Cartão de Dicas — O que é um Algoritmo (Estilo Terminal Retrô Escuro) */}
         <div className="terminal-tips-box p-4">
           <div className="flex items-center gap-2 mb-3">
@@ -544,7 +780,7 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
             {ROBOT_TIPS.map((tip) => (
               <div
                 key={tip.title}
@@ -603,7 +839,10 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
                     </p>
                     <div className="flex flex-wrap gap-1.5 text-[10px] font-black">
                       <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-700">
-                        🎯 Meta 3★: ≤ {lvl.idealBlocks} blocos
+                        🎯 Meta 3★:{' '}
+                        {controlMode === 'direct'
+                          ? `≤ ${getIdealDirectMoves(lvl)} mov.`
+                          : `≤ ${lvl.idealBlocks} blocos`}
                       </span>
                       {completed && (
                         <span className="px-2 py-0.5 rounded bg-[#DCFCE7] border border-[#16A34A] text-[#14532D]">
@@ -667,9 +906,12 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/25 text-xs font-extrabold text-[#FFD700]">
-            🎯 Meta 3★: ≤ {currentLevel.idealBlocks} blocos
+            🎯 Meta 3★:{' '}
+            {controlMode === 'direct'
+              ? `≤ ${idealDirectMoves} movimentos`
+              : `≤ ${currentLevel.idealBlocks} blocos`}
           </span>
           <button
             type="button"
@@ -683,6 +925,16 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
             DICA
           </button>
         </div>
+      </div>
+
+      {/* Alternador rápido de modo dentro da fase */}
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        {renderModeSwitcher(true)}
+        {controlMode === 'direct' && (
+          <span className="px-3 py-1 rounded-xl bg-[#0C1530] border-2 border-[#38BDF8] text-[#38BDF8] text-xs font-extrabold">
+            ⌨️ Setinhas (⬆️ ⬇️ ⬅️ ➡️) ou W A S D ativos!
+          </span>
+        )}
       </div>
 
       {showHint && (
@@ -702,6 +954,8 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
 
           <div
             className={`grid gap-1.5 p-2 rounded-2xl border-4 transition-colors ${
+              boardShake ? 'animate-shake' : ''
+            } ${
               execState === 'bug'
                 ? 'border-[#E60012] bg-[#450A0A]/60'
                 : execState === 'won'
@@ -775,12 +1029,175 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
             {execState === 'won' && <CheckCircle2 className="w-4 h-4 shrink-0" />}
             <span>
               {statusMessage ||
-                'Monte os comandos ao lado e clique em ▶ EXECUTAR para mover o robô!'}
+                (controlMode === 'direct'
+                  ? 'Aperte as setinhas do teclado (⬆️ ⬇️ ⬅️ ➡️) ou clique no controle ao lado!'
+                  : 'Monte os comandos ao lado e clique em ▶ EXECUTAR para mover o robô!')}
             </span>
           </div>
         </div>
 
-        {/* PAINEL DIREITO: EDITOR DE ALGORITMO */}
+        {/* PAINEL DIREITO: CONTROLE DIRETO (D-PAD) OU EDITOR DE ALGORITMO */}
+        {controlMode === 'direct' ? (
+          <div className="lg:col-span-6 panel-n64 bg-white p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-arcade text-sm sm:text-base text-[#0C1530]">
+                  🎮 CONTROLE DIRETO 64
+                </h2>
+                <p className="text-xs font-bold text-slate-600">
+                  Use as <strong>setinhas do teclado</strong> (ou W, A, S, D) ou clique nos botões abaixo!
+                </p>
+              </div>
+              <div className="px-3 py-1.5 rounded-xl bg-[#EFF6FF] border-2 border-[#0C1530] text-center">
+                <div className="text-[10px] font-black text-slate-500 uppercase">Movimentos</div>
+                <div className="font-arcade text-lg text-[#0038A8]">
+                  {directMoves}{' '}
+                  <span className="text-xs text-slate-500">/ {idealDirectMoves}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* D-Pad Retrô N64 */}
+            <div className="rounded-2xl border-4 border-[#0C1530] bg-gradient-to-b from-[#0F172A] to-[#1E293B] p-5 flex flex-col items-center justify-center gap-3">
+              <div className="grid grid-cols-3 gap-2.5 w-full max-w-[260px]">
+                <div />
+                <button
+                  type="button"
+                  disabled={execState === 'won' || virusResetting}
+                  onClick={() => handleDirectMove(0)}
+                  aria-label="Mover para cima"
+                  className={`btn-n64 h-16 sm:h-18 flex-col !gap-0.5 justify-center font-arcade transition-transform ${
+                    activeKeyDir === 0
+                      ? 'btn-n64-yellow scale-95 ring-4 ring-[#38BDF8]'
+                      : 'btn-n64-blue'
+                  }`}
+                >
+                  <span className="text-2xl leading-none">⬆️</span>
+                  <span className="text-[10px] opacity-90">W / CIMA</span>
+                </button>
+                <div />
+
+                <button
+                  type="button"
+                  disabled={execState === 'won' || virusResetting}
+                  onClick={() => handleDirectMove(3)}
+                  aria-label="Mover para esquerda"
+                  className={`btn-n64 h-16 sm:h-18 flex-col !gap-0.5 justify-center font-arcade transition-transform ${
+                    activeKeyDir === 3
+                      ? 'btn-n64-yellow scale-95 ring-4 ring-[#38BDF8]'
+                      : 'btn-n64-blue'
+                  }`}
+                >
+                  <span className="text-2xl leading-none">⬅️</span>
+                  <span className="text-[10px] opacity-90">A / ESQ</span>
+                </button>
+
+                <div className="h-16 sm:h-18 rounded-2xl bg-[#0C1530] border-2 border-[#334155] flex items-center justify-center">
+                  <RobotSpriteSVG dir={robot.dir} crashed={execState === 'bug'} size={36} />
+                </div>
+
+                <button
+                  type="button"
+                  disabled={execState === 'won' || virusResetting}
+                  onClick={() => handleDirectMove(1)}
+                  aria-label="Mover para direita"
+                  className={`btn-n64 h-16 sm:h-18 flex-col !gap-0.5 justify-center font-arcade transition-transform ${
+                    activeKeyDir === 1
+                      ? 'btn-n64-yellow scale-95 ring-4 ring-[#38BDF8]'
+                      : 'btn-n64-blue'
+                  }`}
+                >
+                  <span className="text-2xl leading-none">➡️</span>
+                  <span className="text-[10px] opacity-90">D / DIR</span>
+                </button>
+
+                <div />
+                <button
+                  type="button"
+                  disabled={execState === 'won' || virusResetting}
+                  onClick={() => handleDirectMove(2)}
+                  aria-label="Mover para baixo"
+                  className={`btn-n64 h-16 sm:h-18 flex-col !gap-0.5 justify-center font-arcade transition-transform ${
+                    activeKeyDir === 2
+                      ? 'btn-n64-yellow scale-95 ring-4 ring-[#38BDF8]'
+                      : 'btn-n64-blue'
+                  }`}
+                >
+                  <span className="text-2xl leading-none">⬇️</span>
+                  <span className="text-[10px] opacity-90">S / BAIXO</span>
+                </button>
+                <div />
+              </div>
+
+              <div className="text-[11px] font-bold text-slate-300 text-center">
+                Cada seta gira o robô e anda 1 casa na hora • Desvie dos vírus roxos 👾!
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200">
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  resetRobotToStart();
+                }}
+                className="btn-n64 btn-n64-white px-3.5 py-2 text-xs font-arcade"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                REINICIAR FASE
+              </button>
+
+              <button
+                type="button"
+                onClick={() => switchControlMode('blocks')}
+                className="btn-n64 btn-n64-purple px-3.5 py-2 text-xs font-arcade"
+              >
+                <Puzzle className="w-3.5 h-3.5" />
+                TENTAR COM BLOCOS
+              </button>
+            </div>
+
+            {/* Cartão de Celebração ao vencer a fase no Modo Controle Direto */}
+            {winSummary && (
+              <div className="rounded-2xl border-4 border-[#00A859] bg-[#ECFDF5] p-3.5 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    {[0, 1, 2].map((i) => (
+                      <PowerStar key={i} size={24} filled={i < winSummary.stars} />
+                    ))}
+                    <span className="font-arcade text-sm text-[#065F46] ml-1">
+                      +{winSummary.xpEarned} XP!
+                    </span>
+                  </div>
+                  <span className="text-xs font-extrabold text-[#065F46]">
+                    Movimentos: {winSummary.blocksUsed} (ideal: ≤ {winSummary.idealBlocks})
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {nextLevel && (
+                    <button
+                      type="button"
+                      onClick={() => openLevel(nextLevel.id)}
+                      className="btn-n64 btn-n64-green px-4 py-2 text-xs font-arcade"
+                    >
+                      PRÓXIMA FASE ({nextLevel.number}) • ENTER
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => resetRobotToStart()}
+                    className="btn-n64 btn-n64-blue px-3.5 py-2 text-xs font-arcade"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    JOGAR DE NOVO
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
         <div className="lg:col-span-6 panel-n64 bg-white p-4 space-y-3.5">
           {/* Paleta de comandos */}
           <div>
@@ -1013,6 +1430,7 @@ export function LogicRobotView({ currentPlayer, onSaveRobotResult, onExit }) {
             </div>
           )}
         </div>
+        )}
       </div>
     </section>
   );
