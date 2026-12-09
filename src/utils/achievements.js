@@ -15,6 +15,7 @@ const NON_WORLD_KEYS = new Set([
   'kids',
   'sistema',
   'wordlab',
+  'paint',
   '_classroom',
 ]);
 
@@ -48,6 +49,7 @@ export function getPlayerAchievements(player) {
   ).length;
   const shortcutsCompleted = Object.values(progress.atalhos || {}).some((v) => v?.completed);
   const wordLabCompleted = Object.values(progress.wordlab || {}).some((v) => v?.completed);
+  const paintCompleted = Object.values(progress.paint || {}).some((v) => v?.completed);
 
   const list = [
     {
@@ -153,6 +155,14 @@ export function getPlayerAchievements(player) {
       desc: 'Concluiu um nível de formatação no Mini Word 64',
       unlocked: wordLabCompleted,
       color: '#1D4ED8',
+    },
+    {
+      id: 'digital-artist',
+      icon: '🎨',
+      title: 'Artista Digital 64',
+      desc: 'Concluiu um desafio criativo no Estúdio Paint 64',
+      unlocked: paintCompleted,
+      color: '#DB2777',
     },
   ];
 

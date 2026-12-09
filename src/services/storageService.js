@@ -928,6 +928,42 @@ class HybridStorageService {
     };
   }
 
+  savePaintResult(
+    playerId,
+    { challengeId, stars = 0, xpEarned = 0, passed = false }
+  ) {
+    if (!playerId || !challengeId) return null;
+    const players = this._readLocalPlayers();
+    const idx = players.findIndex((p) => p.id === playerId);
+    if (idx === -1) return null;
+
+    const player = { ...players[idx] };
+    const previousXp = player.xp || 0;
+    player.xp = previousXp + Math.max(0, Math.round(xpEarned));
+
+    const progress = { ...(player.progress || {}) };
+    const paintMap = { ...(progress.paint || {}) };
+    const prevCh = paintMap[challengeId] || { completed: false, stars: 0 };
+
+    paintMap[challengeId] = {
+      completed: prevCh.completed || passed,
+      stars: Math.max(prevCh.stars || 0, stars || 0),
+    };
+
+    progress.paint = paintMap;
+    player.progress = progress;
+
+    players[idx] = player;
+    this._writeLocalPlayers(players);
+    this._upsertCloudPlayer(player);
+
+    return {
+      player,
+      previousXp,
+      newXp: player.xp,
+    };
+  }
+
   exportClassReportCSV() {
     const ranking = this.getRanking();
     const practicalDefs = [
@@ -940,6 +976,7 @@ class HybridStorageService {
       ['atalhos', 'Atalhos 64'],
       ['sistema', 'Windows & Web'],
       ['wordlab', 'Mini Word 64'],
+      ['paint', 'Paint 64'],
     ];
     const header = [
       'Posicao',

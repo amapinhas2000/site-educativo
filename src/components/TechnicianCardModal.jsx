@@ -77,7 +77,8 @@ function computeTechnicianProfile(player) {
     sumStars(progress.atalhos) +
     sumStars(progress.sistema) +
     sumStars(progress.kids) +
-    sumStars(progress.wordlab);
+    sumStars(progress.wordlab) +
+    sumStars(progress.paint);
 
   const stamps = [
     {

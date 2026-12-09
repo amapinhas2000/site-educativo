@@ -12,6 +12,7 @@ import {
   BookOpen,
   Monitor,
   FileText,
+  Palette,
   FlaskConical,
 } from 'lucide-react';
 import { WORLDS } from '../data';
@@ -45,6 +46,7 @@ export function WorldNav({
   const shortcutsStars = sumProgressStars(playerProgress?.atalhos);
   const systemStars = sumProgressStars(playerProgress?.sistema);
   const wordStars = sumProgressStars(playerProgress?.wordlab);
+  const paintStars = sumProgressStars(playerProgress?.paint);
 
   const practicalGames = [
     {
@@ -136,6 +138,16 @@ export function WorldNav({
       idleRing: 'ring-2 ring-[#60A5FA]/80',
       badge: `${wordStars}/9★`,
       title: 'Oficina prática de formatação de texto em folha A4',
+    },
+    {
+      id: 'paint',
+      label: 'PAINT 64',
+      icon: Palette,
+      iconColor: 'text-[#DB2777]',
+      activeClass: 'btn-n64-purple ring-3 ring-[#FFD700]',
+      idleRing: 'ring-2 ring-[#F472B6]/80',
+      badge: `${paintStars}/24★`,
+      title: 'Estúdio de desenho digital com Lápis, Pincel, Balde e Formas',
     },
   ].filter((g) => !hiddenActivities.includes(g.id));
 

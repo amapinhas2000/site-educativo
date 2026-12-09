@@ -71,6 +71,11 @@ const WordLabView = lazy(() =>
     default: m.WordLabView,
   }))
 );
+const PaintStudioView = lazy(() =>
+  import('./components/paint/PaintStudioView').then((m) => ({
+    default: m.PaintStudioView,
+  }))
+);
 
 function CartridgeLoadingFallback() {
   return (
@@ -349,6 +354,15 @@ export default function App() {
     [currentPlayer, syncFromStorage]
   );
 
+  const handleSavePaintResult = useCallback(
+    (result) => {
+      if (!currentPlayer) return;
+      storageService.savePaintResult(currentPlayer.id, result);
+      syncFromStorage();
+    },
+    [currentPlayer, syncFromStorage]
+  );
+
   // Ações do Modo Professor
   const handleResetPlayerProgress = async (playerId) => {
     await storageService.resetPlayerProgress(playerId);
@@ -556,6 +570,12 @@ export default function App() {
               <WordLabView
                 currentPlayer={currentPlayer}
                 onSaveWordLabResult={handleSaveWordLabResult}
+                onExit={() => setActiveTab('informatica')}
+              />
+            ) : activeTab === 'paint' ? (
+              <PaintStudioView
+                currentPlayer={currentPlayer}
+                onSavePaintResult={handleSavePaintResult}
                 onExit={() => setActiveTab('informatica')}
               />
             ) : activeTab === 'arena' ? (
