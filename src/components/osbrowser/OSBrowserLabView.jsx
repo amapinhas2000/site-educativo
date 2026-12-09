@@ -1,433 +1,509 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  RotateCw,
-  Plus,
-  Star,
-  X,
-  Minus,
-  Square,
-  FolderPlus,
-  Trash2,
+  CheckCircle2,
+  Lightbulb,
+  Monitor,
+  Play,
+  Power,
   RotateCcw,
   Search,
-  Lightbulb,
-  CheckCircle2,
   Sparkles,
-  Monitor,
-  Globe,
-  Play,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import {
   OS_BROWSER_MANUAL,
-  OS_MODULES,
-  WINDOWS_MISSIONS,
-  BROWSER_MISSIONS,
+  WIN7_WALLPAPERS,
+  WIN7_LEVELS,
+  WIN7_MISSIONS,
+  createInitialFS,
 } from '../../data/osBrowserMissions';
+import {
+  ExplorerApp,
+  NotepadApp,
+  BrowserApp,
+  CalculatorApp,
+  PersonalizeApp,
+} from './Win7Apps';
 import { ConfettiBurst, GoldCoin, PowerStar } from '../N64Art';
 import { soundEngine } from '../../utils/soundEngine';
 
-export function OSBrowserLabView({ currentPlayer, onSaveSystemLabResult, onExit }) {
-  const [mode, setMode] = useState('hub'); // 'hub' | 'windows' | 'browser' | 'result'
+const EMPTY_MISSIONS = [];
+
+const DESKTOP_SHORTCUTS = [
+  { id: 'ico-exp', emoji: '📁', label: 'Explorador', app: 'explorer', opts: { fromDoubleClick: true, initialFolder: 'desktop' } },
+  { id: 'ico-note', emoji: '📝', label: 'Bloco de Notas', app: 'notepad', opts: { fromDoubleClick: true } },
+  { id: 'ico-web', emoji: '🌐', label: 'Navegador 64', app: 'browser', opts: { fromDoubleClick: true } },
+  { id: 'ico-trash', emoji: '🗑️', label: 'Lixeira', app: 'explorer', opts: { fromDoubleClick: true, initialFolder: 'trash' } },
+];
+
+const APP_CATALOG = [
+  { id: 'explorer', title: 'Explorador de Arquivos', short: 'Explorador', emoji: '📁', w: 540, h: 350 },
+  { id: 'notepad', title: 'Bloco de Notas', short: 'Bloco de Notas', emoji: '📝', w: 430, h: 320 },
+  { id: 'browser', title: 'Navegador 64', short: 'Navegador 64', emoji: '🌐', w: 560, h: 365 },
+  { id: 'calculator', title: 'Calculadora 7', short: 'Calculadora 7', emoji: '🧮', w: 280, h: 330 },
+  { id: 'personalize', title: 'Personalizar', short: 'Personalizar', emoji: '🎨', w: 400, h: 300 },
+];
+
+function StartOrbSVG() {
+  return (
+    <svg viewBox="0 0 36 36" className="w-7 h-7" aria-hidden="true">
+      <defs>
+        <radialGradient id="win7orb" cx="50%" cy="35%" r="60%">
+          <stop offset="0%" stopColor="#60A5FA" />
+          <stop offset="55%" stopColor="#1D4ED8" />
+          <stop offset="100%" stopColor="#0C1530" />
+        </radialGradient>
+      </defs>
+      <circle cx="18" cy="18" r="16.5" fill="url(#win7orb)" stroke="#93C5FD" strokeWidth="2" />
+      <rect x="10" y="10" width="7" height="7" rx="1.5" fill="#EF4444" />
+      <rect x="19" y="10" width="7" height="7" rx="1.5" fill="#22C55E" />
+      <rect x="10" y="19" width="7" height="7" rx="1.5" fill="#38BDF8" />
+      <rect x="19" y="19" width="7" height="7" rx="1.5" fill="#FACC15" />
+    </svg>
+  );
+}
+
+function formatClock() {
+  const now = new Date();
+  return now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+
+export function OSBrowserLabView({ currentPlayer, onSaveSystemResult, onExit }) {
+  const [view, setView] = useState('hub'); // 'hub' | 'play' | 'result'
+  const [activeLevelId, setActiveLevelId] = useState('win-1'); // 'win-1' | 'win-2' | 'win-3' | 'sandbox'
   const [missionIdx, setMissionIdx] = useState(0);
+  const [hintsUsed, setHintsUsed] = useState(0);
   const [showHint, setShowHint] = useState(false);
-  const [feedback, setFeedback] = useState('');
+  const [missionToast, setMissionToast] = useState('');
   const [resultSummary, setResultSummary] = useState(null);
 
-  // =========================================================================
-  // ESTADO DO SIMULADOR WINDOWS (MÓDULO 1)
-  // =========================================================================
-  const [notepadState, setNotepadState] = useState('closed'); // 'closed' | 'open' | 'maximized' | 'minimized'
-  const [wasMinimizedInM3, setWasMinimizedInM3] = useState(false);
-  const [trashOpen, setTrashOpen] = useState(false);
-  const [creatingFolder, setCreatingFolder] = useState(false);
-  const [folderNameInput, setFolderNameInput] = useState('');
-  const [folders, setFolders] = useState([]); // [{ id, name, files: [] }]
-  const [docFileName, setDocFileName] = useState('sem_nome.txt');
-  const [docFileMoved, setDocFileMoved] = useState(false);
-  const [renamingDoc, setRenamingDoc] = useState(false);
-  const [renameInput, setRenameInput] = useState('');
-  const [photoInTrash, setPhotoInTrash] = useState(false);
+  // Estado do Simulador Windows 7
+  const [wallpaperId, setWallpaperId] = useState('aero-classic');
+  const [files, setFiles] = useState(() => createInitialFS());
+  const [windows, setWindows] = useState([]);
+  const [startMenuOpen, setStartMenuOpen] = useState(false);
+  const [startSearch, setStartSearch] = useState('');
+  const [contextMenu, setContextMenu] = useState(null); // { x, y }
+  const [volumeOpen, setVolumeOpen] = useState(false);
+  const [volumeLevel, setVolumeLevel] = useState(80);
+  const [clockText, setClockText] = useState(() => formatClock());
+  const [desktopTip, setDesktopTip] = useState('');
 
-  // =========================================================================
-  // ESTADO DO SIMULADOR NAVEGADOR 64 (MÓDULO 2)
-  // =========================================================================
-  const [tabs, setTabs] = useState([
-    { id: 't1', title: 'Nova Aba', url: 'nova-aba', history: ['nova-aba'], histIdx: 0 },
-  ]);
-  const [activeTabId, setActiveTabId] = useState('t1');
-  const [urlInput, setUrlInput] = useState('');
-  const [openedSecondTab, setOpenedSecondTab] = useState(false);
-  const [visitedSubpage, setVisitedSubpage] = useState(false);
-  const [pageFrozen, setPageFrozen] = useState(false);
-  const [bookmarkedUrls, setBookmarkedUrls] = useState([]);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchSubmitted, setSearchSubmitted] = useState('');
+  // Marcos intermediários de missões multi-etapa
+  const [minimizedOnce, setMinimizedOnce] = useState(false);
+  const [maximizedOnce, setMaximizedOnce] = useState(false);
+
+  const zCounterRef = useRef(10);
+  const desktopRef = useRef(null);
+  const dragRef = useRef(null);
+  const missionStateRef = useRef({});
+
+  const isSandbox = activeLevelId === 'sandbox';
+  const currentLevel = WIN7_LEVELS.find((l) => l.id === activeLevelId) || WIN7_LEVELS[0];
+  const missions = isSandbox ? EMPTY_MISSIONS : WIN7_MISSIONS[activeLevelId] || EMPTY_MISSIONS;
+  const currentMission = isSandbox ? null : missions[missionIdx] || null;
 
   const sistemaProgress = currentPlayer?.progress?.sistema || {};
-  const totalStarsEarned = OS_MODULES.reduce(
-    (sum, m) => sum + (sistemaProgress[m.id]?.stars || 0),
+  const totalStarsEarned = WIN7_LEVELS.reduce(
+    (sum, lvl) => sum + (sistemaProgress[lvl.id]?.stars || 0),
     0
   );
 
-  const finishModule = (moduleId) => {
-    const mod = OS_MODULES.find((m) => m.id === moduleId) || OS_MODULES[0];
-    const stars = 3;
-    const xpEarned = mod.xpBase + 30;
-    soundEngine.playVictory();
-    const summary = { moduleId: mod.id, title: mod.title, stars, xpEarned, passed: true };
-    setResultSummary(summary);
-    onSaveSystemLabResult?.(summary);
-    setMode('result');
-  };
+  useEffect(() => {
+    const t = setInterval(() => setClockText(formatClock()), 15000);
+    return () => clearInterval(t);
+  }, []);
 
-  const advanceMission = (currentModId, nextIdx, totalCount) => {
-    soundEngine.playCorrect(nextIdx + 1);
-    setShowHint(false);
-    if (nextIdx >= totalCount) {
-      finishModule(currentModId);
-      return;
-    }
-    setMissionIdx(nextIdx);
-    if (currentModId === 'mod-browser' && nextIdx === 4) {
-      // Missão 5 (index 4): simula página travada para o aluno clicar em Recarregar!
-      setPageFrozen(true);
-    }
-  };
-
-  const startWindowsModule = () => {
-    soundEngine.playClick();
-    setMissionIdx(0);
-    setShowHint(false);
-    setFeedback('');
-    setNotepadState('closed');
-    setWasMinimizedInM3(false);
-    setTrashOpen(false);
-    setCreatingFolder(false);
-    setFolderNameInput('');
-    setFolders([]);
-    setDocFileName('sem_nome.txt');
-    setDocFileMoved(false);
-    setRenamingDoc(false);
-    setRenameInput('');
-    setPhotoInTrash(false);
-    setMode('windows');
-  };
-
-  const startBrowserModule = () => {
-    soundEngine.playClick();
-    setMissionIdx(0);
-    setShowHint(false);
-    setFeedback('');
-    setTabs([{ id: 't1', title: 'Nova Aba', url: 'nova-aba', history: ['nova-aba'], histIdx: 0 }]);
-    setActiveTabId('t1');
-    setUrlInput('');
-    setOpenedSecondTab(false);
-    setVisitedSubpage(false);
-    setPageFrozen(false);
-    setBookmarkedUrls([]);
-    setSearchQuery('');
-    setSearchSubmitted('');
-    setMode('browser');
-  };
-
-  // =========================================================================
-  // HANDLERS MÓDULO 1: WINDOWS
-  // =========================================================================
-  const handleDoubleClickNotepad = () => {
-    soundEngine.playClick();
-    setNotepadState('open');
-    if (missionIdx === 0) {
-      setFeedback('✅ Bloco de Notas aberto com clique duplo!');
-      advanceMission('mod-windows', 1, WINDOWS_MISSIONS.length);
-    }
-  };
-
-  const handleMaximizeNotepad = () => {
-    soundEngine.playClick();
-    setNotepadState((prev) => (prev === 'maximized' ? 'open' : 'maximized'));
-    if (missionIdx === 1) {
-      setFeedback('✅ Janela maximizada em tela cheia!');
-      advanceMission('mod-windows', 2, WINDOWS_MISSIONS.length);
-    }
-  };
-
-  const handleMinimizeNotepad = () => {
-    soundEngine.playClick();
-    setNotepadState('minimized');
-    if (missionIdx === 2) {
-      setWasMinimizedInM3(true);
-      setFeedback('👇 Janela minimizada! Agora clique nela na Barra de Tarefas lá embaixo para restaurar!');
-    }
-  };
-
-  const handleRestoreFromTaskbar = () => {
-    soundEngine.playClick();
-    setNotepadState('open');
-    if (missionIdx === 2 && wasMinimizedInM3) {
-      setFeedback('✅ Janela restaurada pela Barra de Tarefas!');
-      advanceMission('mod-windows', 3, WINDOWS_MISSIONS.length);
-    }
-  };
-
-  const handleCloseNotepad = () => {
-    soundEngine.playClick();
-    setNotepadState('closed');
-    if (missionIdx === 3) {
-      setFeedback('✅ Janela fechada no botão ✕!');
-      advanceMission('mod-windows', 4, WINDOWS_MISSIONS.length);
-    }
-  };
-
-  const handleCreateFolder = (e) => {
-    e.preventDefault();
-    const clean = folderNameInput.trim();
-    if (!clean) return;
-    soundEngine.playClick();
-    setFolders((prev) => [...prev, { id: `fld-${Date.now()}`, name: clean, files: [] }]);
-    setFolderNameInput('');
-    setCreatingFolder(false);
-
-    if (missionIdx === 4 && clean.toLowerCase() === 'escola') {
-      setFeedback('✅ Pasta "Escola" criada com sucesso!');
-      advanceMission('mod-windows', 5, WINDOWS_MISSIONS.length);
-    } else if (missionIdx === 4) {
-      setFeedback(`📁 Pasta "${clean}" criada! Para concluir a missão, crie uma pasta chamada Escola.`);
-    }
-  };
-
-  const handleSaveRenameDoc = (e) => {
-    e.preventDefault();
-    const clean = renameInput.trim();
-    if (!clean) return;
-    soundEngine.playClick();
-    setDocFileName(clean);
-    setRenamingDoc(false);
-    setFeedback(`✏️ Arquivo renomeado para "${clean}"! Agora mova ou arraste para dentro da pasta Escola!`);
-  };
-
-  const handleMoveDocToFolder = (folderId) => {
-    const targetFolder = folders.find((f) => f.id === folderId);
-    if (!targetFolder || docFileMoved) return;
-
-    const normalizedName = docFileName.toLowerCase();
-    if (missionIdx === 5 && normalizedName !== 'tarefa.txt' && normalizedName !== 'tarefa') {
-      soundEngine.playWrong();
-      setFeedback('⚠️ Primeiro renomeie o arquivo para "tarefa.txt" antes de mover para a pasta Escola!');
-      return;
-    }
-
-    soundEngine.playClick();
-    setDocFileMoved(true);
-    setFolders((prev) =>
-      prev.map((f) =>
-        f.id === folderId ? { ...f, files: [...f.files, docFileName] } : f
-      )
-    );
-
-    if (missionIdx === 5 && targetFolder.name.toLowerCase() === 'escola') {
-      setFeedback('✅ Arquivo renomeado e movido para dentro da pasta Escola!');
-      advanceMission('mod-windows', 6, WINDOWS_MISSIONS.length);
-    }
-  };
-
-  const handleSendPhotoToTrash = () => {
-    if (photoInTrash) return;
-    soundEngine.playClick();
-    setPhotoInTrash(true);
-    setFeedback('🗑️ "foto_antiga.jpg" foi para a Lixeira! Agora dê clique duplo na Lixeira para abrir e restaurar!');
-  };
-
-  const handleRestorePhoto = () => {
-    soundEngine.playClick();
-    setPhotoInTrash(false);
-    setTrashOpen(false);
-    if (missionIdx === 6) {
-      setFeedback('♻️ Arquivo restaurado da Lixeira com sucesso!');
-      advanceMission('mod-windows', 7, WINDOWS_MISSIONS.length);
-    }
-  };
-
-  // =========================================================================
-  // HANDLERS MÓDULO 2: NAVEGADOR 64
-  // =========================================================================
-  const activeTab = tabs.find((t) => t.id === activeTabId) || tabs[0];
-
-  const navigateActiveTab = (rawUrl, titleOverride = null) => {
-    const cleanUrl = rawUrl.trim().toLowerCase().replace(/^https?:\/\//, '');
-    if (!cleanUrl) return;
-    soundEngine.playClick();
-    const nextTitle =
-      titleOverride ||
-      (cleanUrl.includes('saber64') ? 'Saber64 Portal' : cleanUrl.slice(0, 16));
-
-    setTabs((prev) =>
-      prev.map((t) => {
-        if (t.id !== activeTab.id) return t;
-        const nextHistory = [...t.history.slice(0, t.histIdx + 1), cleanUrl];
-        return {
-          ...t,
-          url: cleanUrl,
-          title: nextTitle,
-          history: nextHistory,
-          histIdx: nextHistory.length - 1,
-        };
-      })
-    );
-    setUrlInput(cleanUrl);
-
-    if (missionIdx === 0 && cleanUrl.includes('saber64')) {
-      setFeedback('✅ Site saber64.com aberto pela Barra de Endereço!');
-      advanceMission('mod-browser', 1, BROWSER_MISSIONS.length);
-    }
-  };
-
-  const handleOpenNewTab = () => {
-    soundEngine.playClick();
-    const newId = `t-${Date.now()}`;
-    const newTab = {
-      id: newId,
-      title: `Aba ${tabs.length + 1}`,
-      url: 'nova-aba',
-      history: ['nova-aba'],
-      histIdx: 0,
+  // Arrastar janelas pela barra de título
+  useEffect(() => {
+    const handleMouseMove = (e) => {
+      if (!dragRef.current || !desktopRef.current) return;
+      const { winId, offsetX, offsetY } = dragRef.current;
+      const rect = desktopRef.current.getBoundingClientRect();
+      const nextX = Math.max(0, Math.min(rect.width - 140, e.clientX - rect.left - offsetX));
+      const nextY = Math.max(0, Math.min(rect.height - 90, e.clientY - rect.top - offsetY));
+      setWindows((prev) =>
+        prev.map((w) => (w.id === winId ? { ...w, x: nextX, y: nextY } : w))
+      );
     };
-    setTabs((prev) => [...prev, newTab]);
-    setActiveTabId(newId);
-    setUrlInput('');
-    if (missionIdx === 1) {
-      setOpenedSecondTab(true);
-      setFeedback('🆕 Nova Aba aberta! Agora clique na Aba 1 lá em cima para alternar entre abas!');
-    }
+
+    const handleMouseUp = () => {
+      dragRef.current = null;
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, []);
+
+  const resetDesktopState = () => {
+    zCounterRef.current = 10;
+    setWallpaperId('aero-classic');
+    setFiles(createInitialFS());
+    setWindows([]);
+    setStartMenuOpen(false);
+    setStartSearch('');
+    setContextMenu(null);
+    setVolumeOpen(false);
+    setMinimizedOnce(false);
+    setMaximizedOnce(false);
+    setDesktopTip('');
   };
 
-  const handleSelectTab = (tab) => {
+  const startSession = (lvlId) => {
     soundEngine.playClick();
-    setActiveTabId(tab.id);
-    setUrlInput(tab.url === 'nova-aba' ? '' : tab.url);
-    if (missionIdx === 1 && openedSecondTab && tab.id === 't1') {
-      setFeedback('✅ Muito bem! Você abriu uma nova aba e alternou de volta para a Aba 1!');
-      advanceMission('mod-browser', 2, BROWSER_MISSIONS.length);
+    resetDesktopState();
+    setActiveLevelId(lvlId);
+    setMissionIdx(0);
+    setHintsUsed(0);
+    setShowHint(false);
+    setMissionToast('');
+    setResultSummary(null);
+    setView('play');
+  };
+
+  const completeCurrentMission = (msg) => {
+    const s = missionStateRef.current;
+    if (s.isSandbox || !s.currentMission) return;
+
+    soundEngine.playCorrect(s.missionIdx + 1);
+    setMissionToast(`✅ ${msg}`);
+    setShowHint(false);
+    setMinimizedOnce(false);
+    setMaximizedOnce(false);
+
+    const nextIdx = s.missionIdx + 1;
+    if (nextIdx >= s.missions.length) {
+      const stars = s.hintsUsed <= 1 ? 3 : s.hintsUsed <= 3 ? 2 : 1;
+      const xpEarned = s.currentLevel.xpBase + stars * 15;
+      soundEngine.playVictory();
+      const summary = {
+        moduleId: s.currentLevel.id,
+        passed: true,
+        stars,
+        xpEarned,
+        missionsDone: s.missions.length,
+        hintsUsed: s.hintsUsed,
+      };
+      setResultSummary(summary);
+      onSaveSystemResult?.(summary);
+      setTimeout(() => {
+        setView('result');
+      }, 900);
+    } else {
+      setTimeout(() => {
+        setMissionIdx(nextIdx);
+        setMissionToast('');
+      }, 950);
     }
   };
 
-  const handleCloseTab = (e, tabId) => {
-    e.stopPropagation();
-    if (tabs.length <= 1) return;
-    soundEngine.playClick();
-    const remaining = tabs.filter((t) => t.id !== tabId);
-    setTabs(remaining);
-    if (activeTabId === tabId) {
-      const next = remaining[0];
-      setActiveTabId(next.id);
-      setUrlInput(next.url === 'nova-aba' ? '' : next.url);
-    }
-    if (missionIdx === 2 && tabId !== 't1') {
-      setFeedback('✅ Aba 2 fechada sem fechar o navegador inteiro!');
-      advanceMission('mod-browser', 3, BROWSER_MISSIONS.length);
-    }
-  };
+  useEffect(() => {
+    missionStateRef.current = {
+      isSandbox,
+      currentMission,
+      missionIdx,
+      missions,
+      hintsUsed,
+      currentLevel,
+    };
+  }, [isSandbox, currentMission, missionIdx, missions, hintsUsed, currentLevel]);
 
-  const handleClickInternalLink = () => {
-    navigateActiveTab('saber64.com/jogos', 'Jogos Educativos');
-    if (missionIdx === 3) {
-      setVisitedSubpage(true);
-      setFeedback('🎮 Entrou em Jogos Educativos! Agora clique no botão Voltar (←) lá em cima!');
-    }
-  };
-
-  const handleBrowserBack = () => {
-    if (activeTab.histIdx <= 0) return;
-    soundEngine.playClick();
-    const targetIdx = activeTab.histIdx - 1;
-    const prevUrl = activeTab.history[targetIdx];
-    setTabs((prev) =>
-      prev.map((t) =>
-        t.id === activeTab.id
-          ? {
-              ...t,
-              url: prevUrl,
-              title: prevUrl.includes('saber64') ? 'Saber64 Portal' : 'Nova Aba',
-              histIdx: targetIdx,
-            }
-          : t
-      )
+  // =========================================================
+  // GERENCIADOR DE JANELAS MULTI-TAREFA
+  // =========================================================
+  const bringToFront = (winId) => {
+    zCounterRef.current += 1;
+    const nextZ = zCounterRef.current;
+    setWindows((prev) =>
+      prev.map((w) => (w.id === winId ? { ...w, zIndex: nextZ, minimized: false } : w))
     );
-    setUrlInput(prevUrl === 'nova-aba' ? '' : prevUrl);
+  };
 
-    if (missionIdx === 3 && visitedSubpage) {
-      setFeedback('✅ Voltou para a página anterior usando o botão ←!');
-      advanceMission('mod-browser', 4, BROWSER_MISSIONS.length);
+  const openAppWindow = (appId, options = {}) => {
+    const meta = APP_CATALOG.find((a) => a.id === appId);
+    if (!meta) return;
+    soundEngine.playClick();
+    setStartMenuOpen(false);
+    setContextMenu(null);
+
+    zCounterRef.current += 1;
+    const nextZ = zCounterRef.current;
+
+    let nextWindowsSnapshot = [];
+    setWindows((prev) => {
+      const existing = prev.find((w) => w.app === appId && !options.forceNew);
+      if (existing) {
+        nextWindowsSnapshot = prev.map((w) =>
+          w.id === existing.id
+            ? {
+                ...w,
+                zIndex: nextZ,
+                minimized: false,
+                initialFolder: options.initialFolder || w.initialFolder,
+                initialFile: options.initialFile || w.initialFile,
+              }
+            : w
+        );
+        return nextWindowsSnapshot;
+      }
+
+      const offset = (prev.length % 4) * 26;
+      const newWin = {
+        id: `${appId}-${Date.now()}`,
+        app: appId,
+        title: meta.title,
+        short: meta.short,
+        emoji: meta.emoji,
+        x: 96 + offset,
+        y: 18 + offset,
+        w: meta.w,
+        h: meta.h,
+        zIndex: nextZ,
+        minimized: false,
+        maximized: false,
+        initialFolder: options.initialFolder || 'desktop',
+        initialFile: options.initialFile || null,
+      };
+      nextWindowsSnapshot = [...prev, newWin];
+      return nextWindowsSnapshot;
+    });
+
+    // Checar missões de abertura e multitarefa
+    const mId = missionStateRef.current.currentMission?.id;
+    if (mId === 'w1-1' && appId === 'notepad' && options.fromStartMenu) {
+      completeCurrentMission('Bloco de Notas aberto pelo Menu Iniciar!');
+    } else if (mId === 'w1-2' && appId === 'explorer' && options.fromDoubleClick) {
+      completeCurrentMission('Explorador aberto com clique duplo!');
+    } else if (mId === 'w3-6') {
+      const visibleCount = nextWindowsSnapshot.filter((w) => !w.minimized).length;
+      if (visibleCount >= 2) {
+        completeCurrentMission('Multitarefa ativada com 2 janelas abertas juntas!');
+      }
     }
   };
 
-  const handleBrowserReload = () => {
+  const minimizeWindow = (winId) => {
     soundEngine.playClick();
-    if (pageFrozen) {
-      setPageFrozen(false);
-      if (missionIdx === 4) {
-        setFeedback('✅ Página recarregada com sucesso pelo botão ↻!');
-        advanceMission('mod-browser', 5, BROWSER_MISSIONS.length);
+    setWindows((prev) => prev.map((w) => (w.id === winId ? { ...w, minimized: true } : w)));
+    if (missionStateRef.current.currentMission?.id === 'w1-3') {
+      setMinimizedOnce(true);
+    }
+  };
+
+  const toggleMaximizeWindow = (winId) => {
+    soundEngine.playClick();
+    setWindows((prev) =>
+      prev.map((w) => (w.id === winId ? { ...w, maximized: !w.maximized } : w))
+    );
+    if (missionStateRef.current.currentMission?.id === 'w1-4') {
+      setMaximizedOnce(true);
+    }
+  };
+
+  const closeWindow = (winId) => {
+    soundEngine.playClick();
+    setWindows((prev) => prev.filter((w) => w.id !== winId));
+    if (missionStateRef.current.currentMission?.id === 'w1-4' && maximizedOnce) {
+      completeCurrentMission('Janela maximizada e fechada com sucesso!');
+    }
+  };
+
+  const handleTaskbarWindowClick = (win) => {
+    soundEngine.playClick();
+    if (win.minimized) {
+      bringToFront(win.id);
+      if (missionStateRef.current.currentMission?.id === 'w1-3' && minimizedOnce) {
+        completeCurrentMission('Janela minimizada e restaurada pela Barra de Tarefas!');
       }
     } else {
-      setFeedback('↻ Página atualizada!');
-    }
-  };
-
-  const handleToggleBookmark = () => {
-    soundEngine.playClick();
-    const url = activeTab.url === 'nova-aba' ? 'saber64.com' : activeTab.url;
-    const exists = bookmarkedUrls.includes(url);
-    const nextList = exists
-      ? bookmarkedUrls.filter((u) => u !== url)
-      : [...bookmarkedUrls, url];
-    setBookmarkedUrls(nextList);
-
-    if (!exists) {
-      setFeedback(`⭐ "${url}" salvo nos Favoritos! ${searchSubmitted ? '' : 'Agora faça uma busca na página!'}`);
-      if (missionIdx === 5 && searchSubmitted) {
-        advanceMission('mod-browser', 6, BROWSER_MISSIONS.length);
+      const topZ = Math.max(...windows.filter((w) => !w.minimized).map((w) => w.zIndex), 0);
+      if (win.zIndex === topZ) {
+        minimizeWindow(win.id);
+      } else {
+        bringToFront(win.id);
       }
     }
   };
 
-  const handleSimulatedSearch = (e) => {
-    e.preventDefault();
-    const q = searchQuery.trim();
-    if (!q) return;
+  // =========================================================
+  // AÇÕES DO SISTEMA DE ARQUIVOS VIRTUAL
+  // =========================================================
+  const handleCreateFolder = (name, folder, fromDesktopContext = false) => {
     soundEngine.playClick();
-    setSearchSubmitted(q);
-    if (missionIdx === 5 && bookmarkedUrls.length > 0) {
-      setFeedback(`🔍 Busca por "${q}" feita e site salvo nos Favoritos!`);
-      advanceMission('mod-browser', 6, BROWSER_MISSIONS.length);
-    } else if (missionIdx === 5) {
-      setFeedback(`🔍 Busca por "${q}" pronta! Falta só clicar na estrela ⭐ lá em cima para salvar nos Favoritos!`);
+    const newItem = {
+      id: `dir-${Date.now()}`,
+      name,
+      type: 'folder',
+      folder,
+    };
+    setFiles((prev) => [...prev, newItem]);
+
+    const mId = missionStateRef.current.currentMission?.id;
+    if (mId === 'w2-1' && folder === 'documents' && name.toLowerCase().includes('escola')) {
+      completeCurrentMission('Pasta "Escola" criada em Documentos!');
+    } else if (mId === 'w2-7' && fromDesktopContext) {
+      completeCurrentMission('Nova Pasta criada na Área de Trabalho com o botão direito!');
     }
   };
 
-  // =========================================================================
-  // TELA 1: HUB + MANUAL TERMINAL ESCURO
-  // =========================================================================
-  if (mode === 'hub') {
+  const handleSaveNotepadAs = ({ name, folder, content }) => {
+    soundEngine.playCorrect(1);
+    setFiles((prev) => {
+      const existing = prev.find((f) => f.folder === folder && f.name.toLowerCase() === name.toLowerCase());
+      if (existing) {
+        return prev.map((f) => (f.id === existing.id ? { ...f, content } : f));
+      }
+      return [
+        ...prev,
+        { id: `txt-${Date.now()}`, name, type: 'file', ext: 'txt', folder, content },
+      ];
+    });
+
+    if (
+      missionStateRef.current.currentMission?.id === 'w2-2' &&
+      folder === 'documents'
+    ) {
+      completeCurrentMission(`Arquivo "${name}" salvo em Documentos!`);
+    }
+  };
+
+  const handleRenameItem = (id, newName) => {
+    soundEngine.playClick();
+    setFiles((prev) => prev.map((f) => (f.id === id ? { ...f, name: newName } : f)));
+    if (
+      missionStateRef.current.currentMission?.id === 'w2-3' &&
+      newName.toLowerCase().includes('trabalho')
+    ) {
+      completeCurrentMission(`Arquivo renomeado para "${newName}"!`);
+    }
+  };
+
+  const handleMoveItem = (id, destFolder) => {
+    soundEngine.playClick();
+    const item = files.find((f) => f.id === id);
+    setFiles((prev) => prev.map((f) => (f.id === id ? { ...f, folder: destFolder } : f)));
+
+    const mId = missionStateRef.current.currentMission?.id;
+    if (mId === 'w2-4' && (destFolder === 'documents' || destFolder === 'images')) {
+      completeCurrentMission('Arquivo movido para a nova pasta!');
+    } else if (
+      mId === 'w3-5' &&
+      item?.downloaded &&
+      (destFolder === 'images' || destFolder === 'documents')
+    ) {
+      completeCurrentMission('Arquivo baixado movido de Downloads para a pasta certa!');
+    }
+  };
+
+  const handleCopyItem = (id, destFolder) => {
+    soundEngine.playClick();
+    const item = files.find((f) => f.id === id);
+    if (!item) return;
+    setFiles((prev) => [
+      ...prev,
+      { ...item, id: `copy-${Date.now()}`, folder: destFolder },
+    ]);
+  };
+
+  const handleTrashItem = (id) => {
+    soundEngine.playClick();
+    const item = files.find((f) => f.id === id);
+    setFiles((prev) =>
+      prev.map((f) =>
+        f.id === id ? { ...f, originalFolder: f.folder, folder: 'trash' } : f
+      )
+    );
+    if (
+      missionStateRef.current.currentMission?.id === 'w2-5' &&
+      item?.name.toLowerCase().includes('virus')
+    ) {
+      completeCurrentMission('Arquivo suspeito enviado para a Lixeira!');
+    }
+  };
+
+  const handleRestoreItem = (id) => {
+    soundEngine.playCorrect(1);
+    setFiles((prev) =>
+      prev.map((f) =>
+        f.id === id ? { ...f, folder: f.originalFolder || 'desktop' } : f
+      )
+    );
+    if (missionStateRef.current.currentMission?.id === 'w2-6') {
+      completeCurrentMission('Arquivo restaurado da Lixeira com sucesso!');
+    }
+  };
+
+  const handleDownloadFromBrowser = (dl) => {
+    setFiles((prev) => [
+      ...prev,
+      {
+        id: `dl-${Date.now()}`,
+        name: dl.name,
+        type: 'file',
+        ext: dl.ext,
+        folder: 'downloads',
+        downloaded: true,
+        content: `Arquivo baixado pelo Navegador 64: ${dl.label}`,
+      },
+    ]);
+  };
+
+  const handleBrowserEvent = (ev) => {
+    const mId = missionStateRef.current.currentMission?.id;
+    if (mId === 'w3-1' && ev.type === 'visit' && ev.url === 'saber64.com') {
+      completeCurrentMission('Site saber64.com aberto pela barra de endereço!');
+    } else if (mId === 'w3-2' && ev.type === 'switch-tab') {
+      completeCurrentMission('Nova aba aberta e alternada com sucesso!');
+    } else if (mId === 'w3-3' && ev.type === 'bookmark') {
+      completeCurrentMission('Site salvo nos Favoritos!');
+    } else if (mId === 'w3-4' && ev.type === 'search') {
+      completeCurrentMission('Pesquisa realizada no Buscador 64!');
+    }
+  };
+
+  const handleSelectWallpaper = (wpId) => {
+    setWallpaperId(wpId);
+    if (missionStateRef.current.currentMission?.id === 'w1-5') {
+      completeCurrentMission('Papel de Parede alterado pelo menu Personalizar!');
+    }
+  };
+
+  const handleCalculatorResult = (res) => {
+    if (missionStateRef.current.currentMission?.id === 'w1-6' && res === 8) {
+      completeCurrentMission('Conta 5 + 3 = 8 feita na Calculadora 7!');
+    }
+  };
+
+  // =========================================================
+  // TELA 1: HUB (MANUAL ESCURO + 3 NÍVEIS + MODO LIVRE SANDBOX)
+  // =========================================================
+  if (view === 'hub') {
     return (
       <section className="max-w-6xl mx-auto px-3 sm:px-5 pb-10 space-y-4">
-        <div className="panel-n64 bg-gradient-to-r from-[#0C1530] via-[#0F4C81] to-[#0C1530] text-white p-4 sm:p-5">
+        {/* Banner principal */}
+        <div className="panel-n64 bg-gradient-to-r from-[#0C1530] via-[#0E7490] to-[#0038A8] text-white p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-14 h-14 rounded-2xl bg-[#FFD700] border-3 border-[#0C1530] flex items-center justify-center shadow-[0_3px_0_#0C1530] shrink-0">
-                <Monitor className="w-8 h-8 text-[#0C1530]" />
+              <div className="w-14 h-14 rounded-2xl bg-[#0C1530]/60 border-3 border-[#FFD700] flex items-center justify-center shrink-0">
+                <StartOrbSVG />
               </div>
               <div>
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFD700] text-[#0C1530] text-[10px] font-black mb-1">
                   <Sparkles className="w-3 h-3" />
-                  SIMULADOR PRÁTICO DE WINDOWS E INTERNET
+                  SIMULADOR WINDOWS 7 AERO + NAVEGADOR 64
                 </div>
                 <h1 className="font-arcade text-xl sm:text-2xl text-[#FFD700] text-n64-sm-shadow leading-tight">
-                  MESTRE DO PC 64 (WINDOWS &amp; WEB)
+                  MESTRE DO PC 64 (WINDOWS & WEB)
                 </h1>
                 <p className="text-xs sm:text-sm text-sky-100 font-bold mt-0.5">
-                  Pratique janelas, pastas, Lixeira, abas, barra de endereço e favoritos com segurança!
+                  Explore um Windows 7 interativo com janelas reais, 5 programas funcionais e 20 missões práticas!
                 </p>
               </div>
             </div>
@@ -436,7 +512,7 @@ export function OSBrowserLabView({ currentPlayer, onSaveSystemLabResult, onExit 
               <div className="px-3 py-1.5 rounded-xl bg-white/10 border-2 border-white/25 flex items-center gap-2">
                 <PowerStar size={18} filled={totalStarsEarned > 0} />
                 <span className="font-arcade text-sm text-[#FFD700]">
-                  {totalStarsEarned}/6
+                  {totalStarsEarned}/{WIN7_LEVELS.length * 3}
                 </span>
               </div>
               <button
@@ -454,65 +530,63 @@ export function OSBrowserLabView({ currentPlayer, onSaveSystemLabResult, onExit 
           </div>
         </div>
 
-        {/* Manual Terminal Escuro */}
+        {/* Manual em Estilo Terminal Escuro */}
         <div className="terminal-tips-box p-4">
           <div className="flex items-center gap-2 mb-3">
-            <Globe className="w-5 h-5 text-[#38BDF8]" />
+            <Monitor className="w-5 h-5 text-[#38BDF8]" />
             <h2 className="font-arcade text-sm sm:text-base text-[#FFD700]">
-              MANUAL DO MESTRE DO PC — COMANDOS DO WINDOWS E DO NAVEGADOR
+              MANUAL DO WINDOWS 7 & NAVEGADOR — DICAS RÁPIDAS
             </h2>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-            {OS_BROWSER_MANUAL.map((tip) => (
-              <div key={tip.id} className="terminal-tip-item p-3">
-                <div className="text-xl leading-none mb-1.5">{tip.emoji}</div>
-                <h3 className="font-extrabold text-xs sm:text-sm text-[#38BDF8]">
-                  {tip.title}
-                </h3>
-                <p className="text-xs font-semibold text-slate-300 mt-1 leading-relaxed">
-                  {tip.text}
+            {OS_BROWSER_MANUAL.map((item) => (
+              <div key={item.id} className="terminal-tip-item p-3 space-y-1">
+                <div className="text-xl leading-none">{item.emoji}</div>
+                <div className="font-extrabold text-xs sm:text-sm text-[#38BDF8]">
+                  {item.title}
+                </div>
+                <p className="text-[11px] font-semibold text-slate-300 leading-snug">
+                  {item.text}
                 </p>
               </div>
             ))}
           </div>
         </div>
 
-        {/* 2 Módulos Práticos */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {OS_MODULES.map((mod) => {
-            const saved = sistemaProgress[mod.id] || {};
+        {/* 3 Níveis Progressivos (20 Missões) */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {WIN7_LEVELS.map((lvl) => {
+            const saved = sistemaProgress[lvl.id] || {};
             const stars = saved.stars || 0;
             return (
               <div
-                key={mod.id}
+                key={lvl.id}
                 className="panel-n64 bg-white overflow-hidden flex flex-col justify-between"
               >
                 <div>
-                  <div
-                    className={`bg-gradient-to-r ${mod.color} text-white p-4 border-b-4 border-[#0C1530]`}
-                  >
+                  <div className={`bg-gradient-to-r ${lvl.color} text-white p-4 border-b-4 border-[#0C1530]`}>
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <span className="px-2.5 py-0.5 rounded-full bg-[#0C1530]/40 border border-white/30 text-[10px] font-black">
-                        {mod.badge}
+                        {lvl.badge}
                       </span>
                       <div className="flex items-center gap-0.5">
                         {[0, 1, 2].map((i) => (
-                          <PowerStar key={i} size={18} filled={i < stars} />
+                          <PowerStar key={i} size={17} filled={i < stars} />
                         ))}
                       </div>
                     </div>
-                    <h3 className="font-arcade text-base sm:text-lg text-n64-sm-shadow">
-                      {mod.title}
+                    <h3 className="font-arcade text-sm sm:text-base text-n64-sm-shadow leading-snug">
+                      {lvl.title}
                     </h3>
                   </div>
 
                   <div className="p-4 space-y-2">
-                    <p className="text-xs sm:text-sm font-bold text-slate-700 leading-relaxed">
-                      {mod.subtitle}
+                    <p className="text-xs sm:text-sm font-bold text-slate-700 leading-snug">
+                      {lvl.subtitle}
                     </p>
-                    <span className="inline-block px-2.5 py-1 rounded-lg bg-[#FEF3C7] border border-[#F59E0B] text-[#92400E] text-xs font-black">
-                      ⭐ +{mod.xpBase} XP base
+                    <span className="inline-block px-2 py-0.5 rounded-lg bg-[#FEF3C7] border border-[#F59E0B] text-[#92400E] text-[11px] font-extrabold">
+                      ⭐ +{lvl.xpBase} XP base
                     </span>
                   </div>
                 </div>
@@ -520,117 +594,178 @@ export function OSBrowserLabView({ currentPlayer, onSaveSystemLabResult, onExit 
                 <div className="p-4 pt-0">
                   <button
                     type="button"
-                    onClick={() =>
-                      mod.id === 'mod-windows' ? startWindowsModule() : startBrowserModule()
-                    }
-                    className="btn-n64 btn-n64-yellow w-full py-2.5 text-sm font-arcade justify-center"
+                    onClick={() => startSession(lvl.id)}
+                    className="btn-n64 btn-n64-yellow w-full py-2.5 text-xs sm:text-sm font-arcade justify-center"
                   >
                     <Play className="w-4 h-4 fill-current" />
-                    PRATICAR MÓDULO {mod.number}!
+                    <span>INICIAR NÍVEL {lvl.number}</span>
                   </button>
                 </div>
               </div>
             );
           })}
         </div>
+
+        {/* Botão de Destaque: Modo Livre (Sandbox) */}
+        <div className="panel-n64 bg-gradient-to-r from-[#0C1530] via-[#1E293B] to-[#0F172A] text-white p-4 flex flex-wrap items-center justify-between gap-3 border-3 border-[#38BDF8]">
+          <div className="flex items-center gap-3">
+            <span className="text-3xl">🖥️</span>
+            <div>
+              <h3 className="font-arcade text-sm sm:text-base text-[#38BDF8]">
+                MODO LIVRE (SANDBOX WINDOWS 7)
+              </h3>
+              <p className="text-xs font-bold text-slate-300">
+                Abra o Windows 7 completo sem missões travadas para explorar livremente ou cumprir desafios do professor!
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => startSession('sandbox')}
+            className="btn-n64 btn-n64-blue px-5 py-2.5 text-xs sm:text-sm font-arcade"
+          >
+            <Monitor className="w-4 h-4" />
+            <span>🖥️ MODO LIVRE (SANDBOX)</span>
+          </button>
+        </div>
       </section>
     );
   }
 
-  // =========================================================================
-  // TELA DE RESULTADO
-  // =========================================================================
-  if (mode === 'result' && resultSummary) {
-    const otherModId =
-      resultSummary.moduleId === 'mod-windows' ? 'mod-browser' : 'mod-windows';
+  // =========================================================
+  // TELA 2: RESULTADO FINAL DO NÍVEL
+  // =========================================================
+  if (view === 'result' && resultSummary) {
+    const nextLvl = WIN7_LEVELS.find((l) => l.number === currentLevel.number + 1);
     return (
-      <section className="max-w-3xl mx-auto px-3 sm:px-5 pb-10">
+      <section className="max-w-3xl mx-auto px-3 sm:px-5 pb-10 pt-2">
         <ConfettiBurst active />
-        <div className="panel-n64 bg-white overflow-hidden text-center">
-          <div className="p-6 bg-gradient-to-r from-[#00A859] via-[#059669] to-[#0038A8] text-white border-b-4 border-[#0C1530]">
-            <h2 className="font-arcade text-2xl sm:text-3xl text-[#FFD700] text-n64-sm-shadow">
-              MÓDULO CONCLUÍDO! 🏆
-            </h2>
-            <p className="text-sm font-bold mt-1">{resultSummary.title}</p>
-            <div className="flex justify-center gap-2 mt-3">
-              {[0, 1, 2].map((i) => (
-                <PowerStar key={i} size={38} filled={i < resultSummary.stars} />
-              ))}
+        <div className="card-n64 p-6 sm:p-8 text-center space-y-4">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#0C1530] text-[#FFD700] font-arcade text-xs">
+            <span>🪟 {currentLevel.title}</span>
+          </div>
+
+          <h2 className="font-arcade text-3xl sm:text-4xl text-[#FFD700] text-n64-shadow">
+            NÍVEL CONCLUÍDO! 🎉
+          </h2>
+
+          <div className="flex items-center justify-center gap-3 my-3">
+            {[1, 2, 3].map((n) => (
+              <PowerStar key={n} size={52} filled={resultSummary.stars >= n} />
+            ))}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 max-w-md mx-auto">
+            <div className="p-3 rounded-2xl bg-[#ECFDF5] border-2 border-[#0C1530]">
+              <div className="text-[11px] font-black text-slate-500 uppercase">Missões</div>
+              <div className="font-arcade text-xl text-[#00A859]">
+                {resultSummary.missionsDone}/{resultSummary.missionsDone} ✅
+              </div>
+            </div>
+            <div className="p-3 rounded-2xl bg-[#FEF2F2] border-2 border-[#0C1530]">
+              <div className="text-[11px] font-black text-slate-500 uppercase">XP Ganho</div>
+              <div className="font-arcade text-xl text-[#E60012] flex items-center justify-center gap-1">
+                <GoldCoin size={20} />+{resultSummary.xpEarned}
+              </div>
             </div>
           </div>
 
-          <div className="p-6 space-y-4">
-            <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-[#FEF3C7] border-3 border-[#0C1530] font-arcade text-lg text-[#D97706]">
-              <GoldCoin size={24} />
-              <span>+{resultSummary.xpEarned} XP SALVOS!</span>
-            </div>
-
-            <div className="flex flex-wrap justify-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                setView('hub');
+              }}
+              className="btn-n64 btn-n64-white px-4 py-2.5 text-xs sm:text-sm font-arcade"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>VOLTAR</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => startSession(currentLevel.id)}
+              className="btn-n64 btn-n64-yellow px-4 py-2.5 text-xs sm:text-sm font-arcade"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>REPETIR</span>
+            </button>
+            {nextLvl && (
               <button
                 type="button"
-                onClick={() =>
-                  otherModId === 'mod-browser' ? startBrowserModule() : startWindowsModule()
-                }
+                onClick={() => startSession(nextLvl.id)}
                 className="btn-n64 btn-n64-green px-5 py-2.5 text-xs sm:text-sm font-arcade"
               >
-                <span>
-                  {otherModId === 'mod-browser'
-                    ? 'IR PARA MÓDULO 2 (NAVEGADOR)'
-                    : 'IR PARA MÓDULO 1 (WINDOWS)'}
-                </span>
+                <span>NÍVEL {nextLvl.number}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  soundEngine.playTab();
-                  setMode('hub');
-                }}
-                className="btn-n64 btn-n64-white px-5 py-2.5 text-xs sm:text-sm font-arcade"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                VOLTAR AO PAINEL
-              </button>
-            </div>
+            )}
           </div>
         </div>
       </section>
     );
   }
 
-  // =========================================================================
-  // MÓDULO 1: SIMULADOR DE ÁREA DE TRABALHO (WINDOWS)
-  // =========================================================================
-  if (mode === 'windows') {
-    const curMission = WINDOWS_MISSIONS[missionIdx] || WINDOWS_MISSIONS[0];
+  // =========================================================
+  // TELA 3: SIMULADOR WINDOWS 7 AERO ATIVO
+  // =========================================================
+  const activeWallpaper =
+    WIN7_WALLPAPERS.find((w) => w.id === wallpaperId) || WIN7_WALLPAPERS[0];
+  const desktopItems = files.filter((f) => f.folder === 'desktop');
+  const filteredStartApps = APP_CATALOG.filter((a) =>
+    a.title.toLowerCase().includes(startSearch.trim().toLowerCase())
+  );
 
-    return (
-      <section className="max-w-5xl mx-auto px-3 sm:px-5 pb-10 space-y-3">
-        {/* Painel de missão */}
-        <div className="terminal-tips-box p-4 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  soundEngine.playTab();
-                  setMode('hub');
-                }}
-                className="btn-n64 btn-n64-white px-2.5 py-1 text-[11px] font-arcade"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                SAIR
-              </button>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#2563EB] text-white font-arcade text-[10px]">
-                MISSÃO {missionIdx + 1} / {WINDOWS_MISSIONS.length}
-              </span>
+  return (
+    <section className="max-w-6xl mx-auto px-2 sm:px-4 pb-6 space-y-2.5">
+      {/* Barra de Missão ou Sandbox no topo */}
+      <div className="panel-n64 bg-[#0C1530] text-white px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playTab();
+              setView('hub');
+            }}
+            className="btn-n64 btn-n64-white px-2.5 py-1 text-[11px] font-arcade shrink-0"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            MENU
+          </button>
+
+          {isSandbox ? (
+            <div>
+              <div className="font-arcade text-xs sm:text-sm text-[#38BDF8]">
+                🖥️ MODO LIVRE (SANDBOX WINDOWS 7)
+              </div>
+              <div className="text-[11px] font-bold text-slate-300">
+                Explore livremente: Menu Iniciar, 5 programas, botão direito na tela, Salvar Como e Downloads!
+              </div>
             </div>
+          ) : (
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="px-2 py-0.5 rounded bg-[#FFD700] text-[#0C1530] font-arcade text-[10px]">
+                  MISSÃO {missionIdx + 1}/{missions.length}
+                </span>
+                <span className="font-arcade text-xs sm:text-sm text-[#FFD700]">
+                  {currentMission?.title}
+                </span>
+              </div>
+              <p className="text-xs font-bold text-sky-100 mt-0.5">
+                {currentMission?.instruction}
+              </p>
+            </div>
+          )}
+        </div>
 
+        <div className="flex items-center gap-2 shrink-0">
+          {!isSandbox && (
             <button
               type="button"
               onClick={() => {
                 soundEngine.playClick();
+                if (!showHint) setHintsUsed((h) => h + 1);
                 setShowHint((v) => !v);
               }}
               className="btn-n64 btn-n64-yellow px-2.5 py-1 text-[11px] font-arcade"
@@ -638,584 +773,447 @@ export function OSBrowserLabView({ currentPlayer, onSaveSystemLabResult, onExit 
               <Lightbulb className="w-3.5 h-3.5" />
               DICA
             </button>
-          </div>
-
-          <h2 className="font-arcade text-sm sm:text-base text-[#FFD700]">
-            {curMission.title}
-          </h2>
-          <p className="text-xs sm:text-sm font-bold text-slate-200">
-            {curMission.instruction}
-          </p>
-
-          {showHint && (
-            <div className="rounded-xl bg-[#1E293B] border border-[#FFD700]/60 px-3 py-2 text-xs font-bold text-[#FDE047]">
-              💡 {curMission.hint}
-            </div>
           )}
-
-          {feedback && (
-            <div className="rounded-xl bg-[#064E3B] border border-[#22E584] px-3 py-1.5 text-xs font-extrabold text-[#86EFAC] flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>{feedback}</span>
-            </div>
-          )}
-        </div>
-
-        {/* Tela Simulada do Windows */}
-        <div className="panel-n64 overflow-hidden bg-[#0F172A] flex flex-col">
-          {/* Barra superior auxiliar do simulador */}
-          <div className="bg-[#1E293B] text-white px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#0C1530]">
-            <span className="font-arcade text-xs text-sky-200">
-              🖥️ ÁREA DE TRABALHO SIMULADA (WINDOWS 64)
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playClick();
-                setCreatingFolder(true);
-              }}
-              className="btn-n64 btn-n64-yellow px-3 py-1 text-[11px] font-arcade"
-            >
-              <FolderPlus className="w-3.5 h-3.5" />
-              <span>+ NOVA PASTA</span>
-            </button>
-          </div>
-
-          {/* Área de Trabalho (Papel de parede + ícones + janelas) */}
-          <div className="relative min-h-[370px] bg-gradient-to-br from-[#1D4ED8] via-[#2563EB] to-[#0284C7] p-4 select-none">
-            {/* Modal inline para criar pasta */}
-            {creatingFolder && (
-              <form
-                onSubmit={handleCreateFolder}
-                className="mb-3 max-w-sm rounded-2xl bg-white border-3 border-[#0C1530] p-3 shadow-lg flex items-center gap-2 relative z-30"
-              >
-                <span className="text-xl">📁</span>
-                <input
-                  type="text"
-                  value={folderNameInput}
-                  onChange={(e) => setFolderNameInput(e.target.value)}
-                  placeholder="Digite o nome (ex: Escola)"
-                  autoFocus
-                  className="flex-1 px-2.5 py-1.5 rounded-lg border-2 border-slate-300 text-xs font-bold text-[#0C1530]"
-                />
-                <button type="submit" className="btn-n64 btn-n64-green px-3 py-1.5 text-xs font-arcade">
-                  CRIAR
-                </button>
-              </form>
-            )}
-
-            {/* Ícones na Área de Trabalho */}
-            <div className="flex flex-wrap items-start gap-3">
-              {/* Bloco de Notas */}
-              <button
-                type="button"
-                onClick={() => setFeedback('👆 Dê 2 cliques rápidos (clique duplo) no Bloco de Notas para abrir!')}
-                onDoubleClick={handleDoubleClickNotepad}
-                className="w-28 p-2.5 rounded-2xl bg-white/15 hover:bg-white/25 border-2 border-white/30 text-white text-center cursor-pointer transition-all"
-              >
-                <div className="text-3xl leading-none">📝</div>
-                <div className="text-xs font-extrabold mt-1 leading-tight">Bloco de Notas</div>
-                <div className="text-[9px] text-sky-100 opacity-85">(2x cliques)</div>
-              </button>
-
-              {/* Lixeira */}
-              <div
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  if (e.dataTransfer.getData('text/plain') === 'photo') {
-                    handleSendPhotoToTrash();
-                  }
-                }}
-                onDoubleClick={() => {
-                  soundEngine.playClick();
-                  setTrashOpen(true);
-                }}
-                onClick={() => setFeedback('🗑️ Dê clique duplo na Lixeira para abrir!')}
-                className="w-28 p-2.5 rounded-2xl bg-white/15 hover:bg-white/25 border-2 border-white/30 text-white text-center cursor-pointer transition-all relative"
-              >
-                <div className="text-3xl leading-none">🗑️</div>
-                <div className="text-xs font-extrabold mt-1 leading-tight">Lixeira</div>
-                <div className="text-[9px] text-[#FFD700] font-black">
-                  {photoInTrash ? '1 item dentro' : 'Vazia'}
-                </div>
-              </div>
-
-              {/* Arquivo sem_nome.txt / tarefa.txt */}
-              {!docFileMoved && (
-                <div
-                  draggable
-                  onDragStart={(e) => e.dataTransfer.setData('text/plain', 'doc')}
-                  className="w-40 p-2.5 rounded-2xl bg-white/95 border-2 border-[#0C1530] text-[#0C1530] text-center space-y-1.5 shadow-md cursor-grab"
-                >
-                  <div className="text-2xl leading-none">📄</div>
-                  {renamingDoc ? (
-                    <form onSubmit={handleSaveRenameDoc} className="space-y-1">
-                      <input
-                        type="text"
-                        value={renameInput}
-                        onChange={(e) => setRenameInput(e.target.value)}
-                        placeholder="tarefa.txt"
-                        autoFocus
-                        className="w-full px-1.5 py-1 rounded border border-[#0C1530] text-xs font-bold"
-                      />
-                      <button type="submit" className="btn-n64 btn-n64-green w-full py-1 text-[10px] font-arcade">
-                        SALVAR NOME
-                      </button>
-                    </form>
-                  ) : (
-                    <>
-                      <div className="text-xs font-extrabold break-all">{docFileName}</div>
-                      <div className="flex flex-wrap justify-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            soundEngine.playClick();
-                            setRenamingDoc(true);
-                            setRenameInput(docFileName);
-                          }}
-                          className="px-2 py-0.5 rounded bg-[#EFF6FF] border border-[#2563EB] text-[#1E3A8A] text-[10px] font-black cursor-pointer"
-                        >
-                          Renomear
-                        </button>
-                        {folders.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => handleMoveDocToFolder(folders[0].id)}
-                            className="px-2 py-0.5 rounded bg-[#DCFCE7] border border-[#16A34A] text-[#065F46] text-[10px] font-black cursor-pointer"
-                          >
-                            Mover p/ {folders[0].name}
-                          </button>
-                        )}
-                      </div>
-                    </>
-                  )}
-                </div>
-              )}
-
-              {/* Arquivo foto_antiga.jpg */}
-              {!photoInTrash && (
-                <div
-                  draggable
-                  onDragStart={(e) => e.dataTransfer.setData('text/plain', 'photo')}
-                  className="w-36 p-2.5 rounded-2xl bg-white/95 border-2 border-[#0C1530] text-[#0C1530] text-center space-y-1.5 shadow-md cursor-grab"
-                >
-                  <div className="text-2xl leading-none">🖼️</div>
-                  <div className="text-xs font-extrabold break-all">foto_antiga.jpg</div>
-                  <button
-                    type="button"
-                    onClick={handleSendPhotoToTrash}
-                    className="px-2 py-0.5 rounded bg-[#FEE2E2] border border-[#E60012] text-[#991B1B] text-[10px] font-black inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                    Enviar p/ Lixeira
-                  </button>
-                </div>
-              )}
-
-              {/* Pastas criadas pelo aluno */}
-              {folders.map((fld) => (
-                <div
-                  key={fld.id}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    if (e.dataTransfer.getData('text/plain') === 'doc') {
-                      handleMoveDocToFolder(fld.id);
-                    }
-                  }}
-                  className="w-32 p-2.5 rounded-2xl bg-[#FEF3C7] border-3 border-[#0C1530] text-[#0C1530] text-center shadow-md"
-                >
-                  <div className="text-3xl leading-none">📁</div>
-                  <div className="text-xs font-extrabold mt-1 truncate">{fld.name}</div>
-                  <div className="text-[10px] font-bold text-[#92400E]">
-                    {fld.files.length} arquivo(s)
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* JANELA DO BLOCO DE NOTAS */}
-            {(notepadState === 'open' || notepadState === 'maximized') && (
-              <div
-                className={`bg-white border-4 border-[#0C1530] rounded-2xl shadow-2xl overflow-hidden flex flex-col transition-all z-20 ${
-                  notepadState === 'maximized'
-                    ? 'absolute inset-2'
-                    : 'absolute top-8 left-6 right-6 sm:left-24 sm:right-24'
-                }`}
-              >
-                <div className="bg-[#0038A8] text-white px-3 py-2 flex items-center justify-between border-b-2 border-[#0C1530]">
-                  <span className="font-arcade text-xs">📝 Bloco de Notas — Saber64</span>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={handleMinimizeNotepad}
-                      className="w-7 h-7 rounded-lg bg-[#FFD700] text-[#0C1530] border-2 border-[#0C1530] flex items-center justify-center cursor-pointer"
-                      title="Minimizar (—)"
-                    >
-                      <Minus className="w-4 h-4 stroke-[3]" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleMaximizeNotepad}
-                      className="w-7 h-7 rounded-lg bg-[#22E584] text-[#0C1530] border-2 border-[#0C1530] flex items-center justify-center cursor-pointer"
-                      title="Maximizar (□)"
-                    >
-                      <Square className="w-3.5 h-3.5 stroke-[3]" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleCloseNotepad}
-                      className="w-7 h-7 rounded-lg bg-[#E60012] text-white border-2 border-[#0C1530] flex items-center justify-center cursor-pointer"
-                      title="Fechar (✕)"
-                    >
-                      <X className="w-4 h-4 stroke-[3]" />
-                    </button>
-                  </div>
-                </div>
-                <div className="p-4 flex-1 bg-slate-50 text-sm font-bold text-slate-700 min-h-[140px]">
-                  Olá! Esta é uma janela real simulada. Experimente Maximizar (□), Minimizar (—) e Fechar (✕)!
-                </div>
-              </div>
-            )}
-
-            {/* JANELA DA LIXEIRA */}
-            {trashOpen && (
-              <div className="absolute top-10 left-6 right-6 sm:left-28 sm:right-28 bg-white border-4 border-[#0C1530] rounded-2xl shadow-2xl overflow-hidden z-30">
-                <div className="bg-[#334155] text-white px-3 py-2 flex items-center justify-between border-b-2 border-[#0C1530]">
-                  <span className="font-arcade text-xs">🗑️ Lixeira</span>
-                  <button
-                    type="button"
-                    onClick={() => setTrashOpen(false)}
-                    className="w-7 h-7 rounded-lg bg-[#E60012] text-white border-2 border-[#0C1530] flex items-center justify-center cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-                <div className="p-4 bg-slate-50 min-h-[120px] flex items-center justify-center">
-                  {photoInTrash ? (
-                    <div className="flex flex-wrap items-center justify-between gap-3 w-full p-3 rounded-xl bg-white border-2 border-slate-300">
-                      <span className="font-extrabold text-sm text-[#0C1530]">
-                        🖼️ foto_antiga.jpg
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handleRestorePhoto}
-                        className="btn-n64 btn-n64-green px-3.5 py-1.5 text-xs font-arcade"
-                      >
-                        <RotateCcw className="w-3.5 h-3.5" />
-                        <span>♻️ RESTAURAR</span>
-                      </button>
-                    </div>
-                  ) : (
-                    <span className="text-xs font-bold text-slate-500">
-                      A Lixeira está vazia!
-                    </span>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Barra de Tarefas inferior */}
-          <div className="bg-[#0C1530] text-white px-3 py-2 flex items-center justify-between gap-2 border-t-2 border-white/20">
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-1 rounded-lg bg-[#2563EB] font-arcade text-[10px]">
-                ⊞ INICIAR
-              </span>
-              {notepadState !== 'closed' && (
-                <button
-                  type="button"
-                  onClick={handleRestoreFromTaskbar}
-                  className={`px-3 py-1 rounded-lg border-2 font-arcade text-[10px] cursor-pointer ${
-                    notepadState === 'minimized'
-                      ? 'bg-[#FFD700] text-[#0C1530] border-white animate-pulse keep-dark-ink'
-                      : 'bg-white/15 text-white border-white/30'
-                  }`}
-                >
-                  📝 Bloco de Notas {notepadState === 'minimized' ? '(Clique p/ Restaurar)' : ''}
-                </button>
-              )}
-            </div>
-            <span className="font-mono text-xs text-sky-200">14:00 • PT-BR</span>
-          </div>
-        </div>
-      </section>
-    );
-  }
-
-  // =========================================================================
-  // MÓDULO 2: SIMULADOR DE NAVEGADOR 64 (INTERNET BÁSICA)
-  // =========================================================================
-  const curBrowserMission = BROWSER_MISSIONS[missionIdx] || BROWSER_MISSIONS[0];
-  const isCurrentBookmarked = bookmarkedUrls.includes(
-    activeTab.url === 'nova-aba' ? 'saber64.com' : activeTab.url
-  );
-
-  return (
-    <section className="max-w-5xl mx-auto px-3 sm:px-5 pb-10 space-y-3">
-      {/* Painel de missão */}
-      <div className="terminal-tips-box p-4 space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playTab();
-                setMode('hub');
-              }}
-              className="btn-n64 btn-n64-white px-2.5 py-1 text-[11px] font-arcade"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              SAIR
-            </button>
-            <span className="px-2.5 py-0.5 rounded-full bg-[#00A859] text-white font-arcade text-[10px]">
-              MISSÃO {missionIdx + 1} / {BROWSER_MISSIONS.length}
-            </span>
-          </div>
-
           <button
             type="button"
             onClick={() => {
               soundEngine.playClick();
-              setShowHint((v) => !v);
+              resetDesktopState();
             }}
-            className="btn-n64 btn-n64-yellow px-2.5 py-1 text-[11px] font-arcade"
+            className="btn-n64 btn-n64-white px-2.5 py-1 text-[11px] font-arcade"
+            title="Reiniciar janelas e pastas"
           >
-            <Lightbulb className="w-3.5 h-3.5" />
-            DICA
+            <RotateCcw className="w-3.5 h-3.5" />
           </button>
         </div>
-
-        <h2 className="font-arcade text-sm sm:text-base text-[#FFD700]">
-          {curBrowserMission.title}
-        </h2>
-        <p className="text-xs sm:text-sm font-bold text-slate-200">
-          {curBrowserMission.instruction}
-        </p>
-
-        {showHint && (
-          <div className="rounded-xl bg-[#1E293B] border border-[#FFD700]/60 px-3 py-2 text-xs font-bold text-[#FDE047]">
-            💡 {curBrowserMission.hint}
-          </div>
-        )}
-
-        {feedback && (
-          <div className="rounded-xl bg-[#064E3B] border border-[#22E584] px-3 py-1.5 text-xs font-extrabold text-[#86EFAC] flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>{feedback}</span>
-          </div>
-        )}
       </div>
 
-      {/* Janela do Navegador 64 Simulado */}
-      <div className="panel-n64 bg-white overflow-hidden">
-        {/* Faixa de Abas */}
-        <div className="bg-[#0F172A] px-2.5 pt-2 flex items-center gap-1.5 overflow-x-auto">
-          {tabs.map((tab, idx) => {
-            const active = tab.id === activeTab.id;
-            return (
-              <div
-                key={tab.id}
-                onClick={() => handleSelectTab(tab)}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-t-xl text-xs font-extrabold cursor-pointer transition-colors shrink-0 ${
-                  active
-                    ? 'bg-white text-[#0C1530]'
-                    : 'bg-[#1E293B] text-slate-300 hover:bg-[#334155]'
-                }`}
-              >
-                <span>
-                  🌐 Aba {idx + 1}: {tab.title}
-                </span>
-                {tabs.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={(e) => handleCloseTab(e, tab.id)}
-                    className="w-5 h-5 rounded-full hover:bg-[#E60012] hover:text-white flex items-center justify-center cursor-pointer"
-                    title="Fechar esta aba"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                )}
-              </div>
-            );
-          })}
-
-          <button
-            type="button"
-            onClick={handleOpenNewTab}
-            className="w-8 h-8 rounded-lg bg-[#FFD700] text-[#0C1530] border-2 border-[#0C1530] flex items-center justify-center font-black hover:scale-105 cursor-pointer shrink-0 mb-1 keep-dark-ink"
-            title="Abrir Nova Aba (+)"
-          >
-            <Plus className="w-4 h-4 stroke-[3]" />
-          </button>
+      {showHint && currentMission && (
+        <div className="panel-n64 bg-[#FEF3C7] border-[#F59E0B] px-3.5 py-2 text-xs font-extrabold text-[#92400E] keep-dark-ink">
+          💡 <strong>Dica:</strong> {currentMission.hint}
         </div>
+      )}
 
-        {/* Barra de Navegação (Voltar, Recarregar, Endereço, Favoritos) */}
-        <div className="bg-slate-100 px-3 py-2 border-b-2 border-slate-200 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={activeTab.histIdx <= 0}
-            onClick={handleBrowserBack}
-            className="btn-n64 btn-n64-white p-2"
-            title="Voltar (←)"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </button>
+      {missionToast && (
+        <div className="panel-n64 bg-[#DCFCE7] border-[#00A859] px-3.5 py-2 text-xs sm:text-sm font-arcade text-[#065F46] keep-dark-ink flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{missionToast}</span>
+        </div>
+      )}
 
-          <button
-            type="button"
-            onClick={handleBrowserReload}
-            className={`btn-n64 p-2 ${pageFrozen ? 'btn-n64-yellow animate-pulse' : 'btn-n64-white'}`}
-            title="Recarregar página (↻)"
-          >
-            <RotateCw className="w-4 h-4" />
-          </button>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              navigateActiveTab(urlInput);
-            }}
-            className="flex-1 min-w-[180px] flex items-center gap-1.5"
-          >
-            <input
-              type="text"
-              value={urlInput}
-              onChange={(e) => setUrlInput(e.target.value)}
-              placeholder="Digite o site aqui (ex: saber64.com) e aperte Enter"
-              className="w-full px-3 py-1.5 rounded-xl border-2 border-[#0C1530] bg-white font-mono text-xs sm:text-sm font-bold"
-            />
+      {/* TELA DO WINDOWS 7 AERO */}
+      <div
+        ref={desktopRef}
+        style={{ background: activeWallpaper.style }}
+        onClick={() => {
+          setStartMenuOpen(false);
+          setContextMenu(null);
+          setVolumeOpen(false);
+        }}
+        onContextMenu={(e) => {
+          if (e.target !== desktopRef.current) return;
+          e.preventDefault();
+          soundEngine.playClick();
+          const rect = desktopRef.current.getBoundingClientRect();
+          setStartMenuOpen(false);
+          setVolumeOpen(false);
+          setContextMenu({
+            x: Math.min(rect.width - 190, Math.max(8, e.clientX - rect.left)),
+            y: Math.min(rect.height - 150, Math.max(8, e.clientY - rect.top)),
+          });
+        }}
+        className="relative h-[510px] sm:h-[550px] rounded-2xl border-4 border-[#0C1530] shadow-[0_8px_0_#0C1530] overflow-hidden select-none"
+      >
+        {/* Ícones da Área de Trabalho (Clique Duplo para abrir) */}
+        <div className="absolute top-3 left-3 z-0 flex flex-col flex-wrap max-h-[430px] gap-2.5 content-start">
+          {DESKTOP_SHORTCUTS.map((ico) => (
             <button
-              type="submit"
-              className="btn-n64 btn-n64-blue px-3 py-1.5 text-xs font-arcade"
+              key={ico.id}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                soundEngine.playClick();
+                setDesktopTip(`Dê clique duplo em "${ico.label}" para abrir!`);
+              }}
+              onDoubleClick={(e) => {
+                e.stopPropagation();
+                setDesktopTip('');
+                openAppWindow(ico.app, ico.opts);
+              }}
+              className="w-20 p-1.5 rounded-lg hover:bg-white/20 focus:bg-sky-400/35 border border-transparent hover:border-white/30 text-white text-center flex flex-col items-center gap-0.5 cursor-pointer"
             >
-              IR
+              <span className="text-3xl leading-none drop-shadow">{ico.emoji}</span>
+              <span className="text-[11px] font-extrabold leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                {ico.label}
+              </span>
             </button>
-          </form>
+          ))}
 
-          <button
-            type="button"
-            onClick={handleToggleBookmark}
-            className={`btn-n64 p-2 ${
-              isCurrentBookmarked ? 'btn-n64-yellow' : 'btn-n64-white'
-            }`}
-            title="Salvar nos Favoritos (⭐)"
-          >
-            <Star
-              className={`w-4 h-4 ${
-                isCurrentBookmarked ? 'fill-[#0C1530] text-[#0C1530]' : ''
-              }`}
-            />
-          </button>
+          {/* Pastas e arquivos salvos na Área de Trabalho */}
+          {desktopItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onDoubleClick={(e) => {
+                e.stopPropagation();
+                if (item.ext === 'txt') {
+                  openAppWindow('notepad', { initialFile: item, forceNew: true });
+                } else {
+                  openAppWindow('explorer', { initialFolder: 'desktop' });
+                }
+              }}
+              className="w-20 p-1.5 rounded-lg hover:bg-white/20 border border-transparent hover:border-white/30 text-white text-center flex flex-col items-center gap-0.5 cursor-pointer"
+            >
+              <span className="text-2xl leading-none drop-shadow">
+                {item.type === 'folder' ? '📁' : item.ext === 'exe' ? '⚠️' : '📄'}
+              </span>
+              <span className="text-[10px] font-bold leading-tight break-all line-clamp-2 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                {item.name}
+              </span>
+            </button>
+          ))}
         </div>
 
-        {/* Barra de Favoritos */}
-        {bookmarkedUrls.length > 0 && (
-          <div className="bg-slate-50 px-3 py-1.5 border-b border-slate-200 flex items-center gap-2 text-xs font-bold">
-            <span className="text-slate-500">⭐ Favoritos:</span>
-            {bookmarkedUrls.map((u) => (
-              <span
-                key={u}
-                className="px-2 py-0.5 rounded-full bg-[#FEF3C7] border border-[#F59E0B] text-[#92400E] text-[11px] font-extrabold"
-              >
-                ⭐ {u}
-              </span>
-            ))}
+        {desktopTip && (
+          <div className="absolute top-3 right-3 z-10 px-3 py-1 rounded-full bg-[#0C1530]/75 border border-white/25 text-[11px] font-bold text-sky-100 pointer-events-none">
+            💡 {desktopTip}
           </div>
         )}
 
-        {/* Corpo da Página Simulada */}
-        <div className="p-5 min-h-[270px] bg-white">
-          {pageFrozen ? (
-            <div className="py-12 text-center space-y-3">
-              <div className="text-5xl animate-spin inline-block">⏳</div>
-              <div className="font-arcade text-base text-[#E60012]">
-                OPS! A PÁGINA TRAVOU NO CARREGAMENTO!
-              </div>
-              <p className="text-xs sm:text-sm font-bold text-slate-600">
-                Clique no botão <strong>Recarregar (↻)</strong> lá em cima para destravar a página!
-              </p>
-            </div>
-          ) : activeTab.url === 'saber64.com/jogos' ? (
-            <div className="space-y-3 text-center py-6">
-              <div className="text-5xl">🎮</div>
-              <h3 className="font-arcade text-xl text-[#0038A8]">
-                PÁGINA DE JOGOS EDUCATIVOS 64
-              </h3>
-              <p className="text-sm font-bold text-slate-600">
-                Você navegou para um link interno! Agora use o botão <strong>Voltar (←)</strong> na barra superior.
-              </p>
-            </div>
-          ) : activeTab.url.includes('saber64') || missionIdx >= 3 ? (
-            <div className="space-y-4">
-              <div className="text-center space-y-1">
-                <div className="font-arcade text-xl sm:text-2xl text-[#0038A8]">
-                  🌐 PORTAL SABER64.COM
-                </div>
-                <p className="text-xs sm:text-sm font-bold text-slate-600">
-                  Bem-vindo ao navegador seguro de treino!
-                </p>
-              </div>
-
-              {/* Barra de busca simulada */}
-              <form
-                onSubmit={handleSimulatedSearch}
-                className="max-w-md mx-auto flex items-center gap-2"
+        {/* JANELAS MULTI-TAREFA ESTILO WINDOWS 7 AERO */}
+        {windows.map((win) => {
+          if (win.minimized) return null;
+          return (
+            <div
+              key={win.id}
+              onMouseDown={() => bringToFront(win.id)}
+              onClick={(e) => e.stopPropagation()}
+              style={
+                win.maximized
+                  ? { left: 0, top: 0, width: '100%', height: 'calc(100% - 44px)', zIndex: win.zIndex }
+                  : {
+                      left: win.x,
+                      top: win.y,
+                      width: `min(${win.w}px, calc(100% - 16px))`,
+                      height: `min(${win.h}px, calc(100% - 60px))`,
+                      zIndex: win.zIndex,
+                    }
+              }
+              className="absolute rounded-xl overflow-hidden border-2 border-[#93C5FD]/80 shadow-[0_12px_28px_rgba(0,0,0,0.5)] flex flex-col bg-white/95 backdrop-blur-sm"
+            >
+              {/* Barra de título Aero (arrastável) */}
+              <div
+                onMouseDown={(e) => {
+                  if (win.maximized) return;
+                  bringToFront(win.id);
+                  const rect = e.currentTarget.parentElement.getBoundingClientRect();
+                  dragRef.current = {
+                    winId: win.id,
+                    offsetX: e.clientX - rect.left,
+                    offsetY: e.clientY - rect.top,
+                  };
+                }}
+                className="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-gradient-to-b from-[#38BDF8]/90 via-[#1D4ED8]/90 to-[#0C2461]/95 text-white cursor-move shrink-0 border-b border-white/25"
               >
-                <div className="relative flex-1">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Pesquisar tema escolar (ex: planetas)..."
-                    className="w-full pl-9 pr-3 py-2 rounded-xl border-2 border-slate-300 text-xs sm:text-sm font-bold"
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-sm leading-none">{win.emoji}</span>
+                  <span className="font-extrabold text-xs truncate drop-shadow">
+                    {win.title}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onClick={() => minimizeWindow(win.id)}
+                    title="Minimizar"
+                    className="w-6 h-5 rounded bg-white/20 hover:bg-white/35 border border-white/30 font-black text-xs leading-none flex items-center justify-center cursor-pointer"
+                  >
+                    —
+                  </button>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onClick={() => toggleMaximizeWindow(win.id)}
+                    title="Maximizar"
+                    className="w-6 h-5 rounded bg-white/20 hover:bg-white/35 border border-white/30 font-black text-xs leading-none flex items-center justify-center cursor-pointer"
+                  >
+                    □
+                  </button>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onClick={() => closeWindow(win.id)}
+                    title="Fechar"
+                    className="w-7 h-5 rounded bg-gradient-to-b from-[#F87171] to-[#DC2626] hover:brightness-110 border border-white/40 font-black text-xs leading-none flex items-center justify-center cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+
+              {/* Conteúdo do Programa */}
+              <div className="flex-1 min-h-0 overflow-hidden">
+                {win.app === 'explorer' && (
+                  <ExplorerApp
+                    files={files}
+                    initialFolder={win.initialFolder}
+                    onCreateFolder={(name, folder) => handleCreateFolder(name, folder, false)}
+                    onRenameItem={handleRenameItem}
+                    onMoveItem={handleMoveItem}
+                    onCopyItem={handleCopyItem}
+                    onTrashItem={handleTrashItem}
+                    onRestoreItem={handleRestoreItem}
+                    onOpenFileInNotepad={(file) =>
+                      openAppWindow('notepad', { initialFile: file, forceNew: true })
+                    }
                   />
-                </div>
-                <button
-                  type="submit"
-                  className="btn-n64 btn-n64-green px-3.5 py-2 text-xs font-arcade"
-                >
-                  BUSCAR
-                </button>
-              </form>
+                )}
+                {win.app === 'notepad' && (
+                  <NotepadApp
+                    initialFile={win.initialFile}
+                    onSaveAs={handleSaveNotepadAs}
+                  />
+                )}
+                {win.app === 'browser' && (
+                  <BrowserApp
+                    onBrowserEvent={handleBrowserEvent}
+                    onDownloadFile={handleDownloadFromBrowser}
+                  />
+                )}
+                {win.app === 'calculator' && (
+                  <CalculatorApp onCalculate={handleCalculatorResult} />
+                )}
+                {win.app === 'personalize' && (
+                  <PersonalizeApp
+                    activeWallpaperId={wallpaperId}
+                    onSelectWallpaper={handleSelectWallpaper}
+                  />
+                )}
+              </div>
+            </div>
+          );
+        })}
 
-              {searchSubmitted && (
-                <div className="max-w-md mx-auto rounded-xl bg-[#DCFCE7] border-2 border-[#00A859] p-3 text-xs font-extrabold text-[#065F46]">
-                  🔍 Resultados simulados encontrados para: “{searchSubmitted}” ✅
+        {/* MENU DE CONTEXTO DO BOTÃO DIREITO NA ÁREA DE TRABALHO */}
+        {contextMenu && (
+          <div
+            style={{ left: contextMenu.x, top: contextMenu.y }}
+            onClick={(e) => e.stopPropagation()}
+            className="absolute z-50 w-48 rounded-xl bg-white/95 backdrop-blur-md border-2 border-slate-300 shadow-2xl py-1 text-xs text-[#0C1530] keep-dark-ink"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                handleCreateFolder(`Nova Pasta ${files.length + 1}`, 'desktop', true);
+                setContextMenu(null);
+              }}
+              className="w-full text-left px-3 py-2 hover:bg-[#DBEAFE] font-bold flex items-center gap-2 cursor-pointer"
+            >
+              <span>📁</span>
+              <span>Nova Pasta</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                setDesktopTip('Ícones organizados na Área de Trabalho!');
+                setContextMenu(null);
+              }}
+              className="w-full text-left px-3 py-2 hover:bg-[#DBEAFE] font-bold flex items-center gap-2 cursor-pointer"
+            >
+              <span>✨</span>
+              <span>Organizar Ícones</span>
+            </button>
+            <div className="my-1 border-t border-slate-200" />
+            <button
+              type="button"
+              onClick={() => {
+                setContextMenu(null);
+                openAppWindow('personalize');
+              }}
+              className="w-full text-left px-3 py-2 hover:bg-[#DBEAFE] font-extrabold text-[#0038A8] flex items-center gap-2 cursor-pointer"
+            >
+              <span>🎨</span>
+              <span>Personalizar (Papel de Parede)</span>
+            </button>
+          </div>
+        )}
+
+        {/* MENU INICIAR ESTILO WINDOWS 7 */}
+        {startMenuOpen && (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="absolute left-2 bottom-12 z-50 w-72 sm:w-80 rounded-2xl overflow-hidden border-2 border-[#93C5FD] bg-gradient-to-b from-[#0F2458]/95 to-[#0C1530]/95 backdrop-blur-md shadow-2xl text-white"
+          >
+            <div className="grid grid-cols-12">
+              {/* Lista de Programas */}
+              <div className="col-span-7 bg-white text-[#0C1530] keep-dark-ink p-2 space-y-1">
+                <div className="text-[10px] font-black uppercase text-slate-400 px-1.5">
+                  Programas
                 </div>
+                {filteredStartApps.map((app) => (
+                  <button
+                    key={app.id}
+                    type="button"
+                    onClick={() => openAppWindow(app.id, { fromStartMenu: true })}
+                    className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-[#DBEAFE] text-left font-bold text-xs cursor-pointer"
+                  >
+                    <span className="text-base">{app.emoji}</span>
+                    <span className="truncate">{app.short}</span>
+                  </button>
+                ))}
+
+                {/* Barra de Pesquisa Rápida */}
+                <div className="pt-1.5 border-t border-slate-200">
+                  <div className="flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 border border-slate-300">
+                    <Search className="w-3 h-3 text-slate-400" />
+                    <input
+                      type="text"
+                      value={startSearch}
+                      onChange={(e) => setStartSearch(e.target.value)}
+                      placeholder="Pesquisar programas..."
+                      className="w-full bg-transparent text-[11px] font-bold text-[#0C1530] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Coluna direita translúcida estilo Aero */}
+              <div className="col-span-5 p-2.5 flex flex-col justify-between text-xs">
+                <div className="space-y-1.5">
+                  <div className="font-arcade text-[11px] text-[#FFD700] truncate">
+                    {currentPlayer?.username || 'Aluno 64'}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openAppWindow('explorer', { initialFolder: 'documents', fromStartMenu: true })}
+                    className="w-full text-left px-2 py-1 rounded hover:bg-white/15 font-bold cursor-pointer"
+                  >
+                    📄 Documentos
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openAppWindow('explorer', { initialFolder: 'images', fromStartMenu: true })}
+                    className="w-full text-left px-2 py-1 rounded hover:bg-white/15 font-bold cursor-pointer"
+                  >
+                    🖼️ Imagens
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openAppWindow('explorer', { initialFolder: 'downloads', fromStartMenu: true })}
+                    className="w-full text-left px-2 py-1 rounded hover:bg-white/15 font-bold cursor-pointer"
+                  >
+                    ⬇️ Downloads
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playClick();
+                    resetDesktopState();
+                  }}
+                  className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-[#E60012] border border-white/25 font-extrabold text-[11px] cursor-pointer transition-colors"
+                >
+                  <Power className="w-3.5 h-3.5" />
+                  <span>Reiniciar PC</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* POPUP DE VOLUME NA BANDEJA */}
+        {volumeOpen && (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="absolute right-3 bottom-12 z-50 w-44 rounded-xl bg-white/95 border-2 border-[#93C5FD] shadow-xl p-3 text-xs text-[#0C1530] keep-dark-ink space-y-2"
+          >
+            <div className="flex items-center justify-between font-extrabold">
+              <span>🔊 Volume</span>
+              <span className="text-[#0038A8]">{volumeLevel}%</span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={volumeLevel}
+              onChange={(e) => setVolumeLevel(Number(e.target.value))}
+              className="w-full accent-[#2563EB]"
+            />
+          </div>
+        )}
+
+        {/* BARRA DE TAREFAS AERO (WINDOWS 7) */}
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="absolute inset-x-0 bottom-0 h-11 z-40 bg-gradient-to-b from-[#1E3A8A]/85 via-[#0F2458]/90 to-[#09153A]/95 backdrop-blur-md border-t border-white/30 px-2 flex items-center justify-between gap-2"
+        >
+          {/* Botão Iniciar Redondo */}
+          <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto">
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                setStartMenuOpen((o) => !o);
+                setContextMenu(null);
+                setVolumeOpen(false);
+              }}
+              title="Menu Iniciar"
+              aria-label="Menu Iniciar"
+              className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-transform cursor-pointer ${
+                startMenuOpen ? 'scale-95 ring-2 ring-[#FFD700]' : 'hover:scale-105'
+              }`}
+            >
+              <StartOrbSVG />
+            </button>
+
+            {/* Janelas abertas na barra */}
+            {windows.map((win) => (
+              <button
+                key={win.id}
+                type="button"
+                onClick={() => handleTaskbarWindowClick(win)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-bold text-white shrink-0 transition-colors cursor-pointer ${
+                  win.minimized
+                    ? 'bg-white/10 border-white/20 opacity-75 hover:bg-white/20'
+                    : 'bg-sky-400/35 border-[#93C5FD] shadow-inner'
+                }`}
+              >
+                <span>{win.emoji}</span>
+                <span className="max-w-[110px] truncate hidden sm:inline">{win.short}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* Bandeja do Sistema (Volume + Relógio ao vivo) */}
+          <div className="flex items-center gap-2 shrink-0 text-white text-xs font-bold pl-2 border-l border-white/20">
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                setVolumeOpen((o) => !o);
+                setStartMenuOpen(false);
+                if (missionStateRef.current.currentMission?.id === 'w1-7') {
+                  completeCurrentMission('Controle de volume verificado na Bandeja do Sistema!');
+                }
+              }}
+              title="Controle de Volume"
+              className="p-1 rounded hover:bg-white/20 cursor-pointer"
+            >
+              {volumeLevel === 0 ? (
+                <VolumeX className="w-4 h-4 text-rose-300" />
+              ) : (
+                <Volume2 className="w-4 h-4 text-sky-200" />
               )}
-
-              {/* Links internos simulados */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg mx-auto pt-1">
-                <button
-                  type="button"
-                  onClick={handleClickInternalLink}
-                  className="btn-n64 btn-n64-blue p-3 text-xs sm:text-sm font-arcade justify-center"
-                >
-                  🎮 JOGOS EDUCATIVOS →
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigateActiveTab('saber64.com/biblioteca', 'Biblioteca 64')}
-                  className="btn-n64 btn-n64-white p-3 text-xs sm:text-sm font-arcade justify-center"
-                >
-                  📚 BIBLIOTECA DIGITAL
-                </button>
-              </div>
+            </button>
+            <div className="text-right leading-tight pr-1">
+              <div className="text-[11px] font-extrabold">{clockText}</div>
+              <div className="text-[9px] text-sky-200">PT-BR</div>
             </div>
-          ) : (
-            <div className="py-10 text-center space-y-2">
-              <div className="text-4xl">🌐</div>
-              <div className="font-arcade text-base text-[#0C1530]">
-                NOVA ABA — NAVEGADOR 64
-              </div>
-              <p className="text-xs sm:text-sm font-bold text-slate-500">
-                Digite um endereço na barra superior (ex: <strong>saber64.com</strong>) e aperte Enter!
-              </p>
-            </div>
-          )}
+          </div>
         </div>
       </div>
     </section>

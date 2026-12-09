@@ -122,8 +122,8 @@ export function WorldNav({
       iconColor: 'text-[#0284C7]',
       activeClass: 'btn-n64-blue ring-3 ring-[#FFD700]',
       idleRing: 'ring-2 ring-[#38BDF8]/80',
-      badge: `${systemStars}/6★`,
-      title: 'Simulador prático de Windows, pastas, Lixeira e Navegador Web',
+      badge: `${systemStars}/9★`,
+      title: 'Simulador prático de Windows 7, pastas, Lixeira e Navegador Web',
     },
   ].filter((g) => !hiddenActivities.includes(g.id));
 
