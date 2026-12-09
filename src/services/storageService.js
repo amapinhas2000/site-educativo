@@ -964,6 +964,42 @@ class HybridStorageService {
     };
   }
 
+  saveInterdisciplinaryResult(
+    playerId,
+    { trackId, stars = 0, xpEarned = 0, passed = false }
+  ) {
+    if (!playerId || !trackId) return null;
+    const players = this._readLocalPlayers();
+    const idx = players.findIndex((p) => p.id === playerId);
+    if (idx === -1) return null;
+
+    const player = { ...players[idx] };
+    const previousXp = player.xp || 0;
+    player.xp = previousXp + Math.max(0, Math.round(xpEarned));
+
+    const progress = { ...(player.progress || {}) };
+    const interMap = { ...(progress.interdisciplinar || {}) };
+    const prevTrk = interMap[trackId] || { completed: false, stars: 0 };
+
+    interMap[trackId] = {
+      completed: prevTrk.completed || passed,
+      stars: Math.max(prevTrk.stars || 0, stars || 0),
+    };
+
+    progress.interdisciplinar = interMap;
+    player.progress = progress;
+
+    players[idx] = player;
+    this._writeLocalPlayers(players);
+    this._upsertCloudPlayer(player);
+
+    return {
+      player,
+      previousXp,
+      newXp: player.xp,
+    };
+  }
+
   exportClassReportCSV() {
     const ranking = this.getRanking();
     const practicalDefs = [
@@ -977,6 +1013,7 @@ class HybridStorageService {
       ['sistema', 'Windows & Web'],
       ['wordlab', 'Mini Word 64'],
       ['paint', 'Paint 64'],
+      ['interdisciplinar', 'Missoes 3 em 1'],
     ];
     const header = [
       'Posicao',

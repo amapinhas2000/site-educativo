@@ -16,6 +16,7 @@ const NON_WORLD_KEYS = new Set([
   'sistema',
   'wordlab',
   'paint',
+  'interdisciplinar',
   '_classroom',
 ]);
 
@@ -50,6 +51,7 @@ export function getPlayerAchievements(player) {
   const shortcutsCompleted = Object.values(progress.atalhos || {}).some((v) => v?.completed);
   const wordLabCompleted = Object.values(progress.wordlab || {}).some((v) => v?.completed);
   const paintCompleted = Object.values(progress.paint || {}).some((v) => v?.completed);
+  const interCompleted = Object.values(progress.interdisciplinar || {}).some((v) => v?.completed);
   const season2CompletedCount = [6, 7, 8, 9, 10].filter(
     (n) => Boolean(progress.informatica?.[n]?.completed)
   ).length;
@@ -174,6 +176,14 @@ export function getPlayerAchievements(player) {
       desc: 'Zerou todas as Fases 6 a 10 do Mundo dos Bytes',
       unlocked: season2CompletedCount >= 5,
       color: '#7C3AED',
+    },
+    {
+      id: 'interdisciplinary-explorer',
+      icon: '🧭',
+      title: 'Explorador Completo 64',
+      desc: 'Concluiu uma trilha prática nas Missões 3 em 1',
+      unlocked: interCompleted,
+      color: '#EA580C',
     },
   ];
 

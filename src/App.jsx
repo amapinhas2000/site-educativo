@@ -76,6 +76,11 @@ const PaintStudioView = lazy(() =>
     default: m.PaintStudioView,
   }))
 );
+const InterdisciplinaryLabView = lazy(() =>
+  import('./components/interdisciplinary/InterdisciplinaryLabView').then((m) => ({
+    default: m.InterdisciplinaryLabView,
+  }))
+);
 
 function CartridgeLoadingFallback() {
   return (
@@ -363,6 +368,15 @@ export default function App() {
     [currentPlayer, syncFromStorage]
   );
 
+  const handleSaveInterdisciplinaryResult = useCallback(
+    (result) => {
+      if (!currentPlayer) return;
+      storageService.saveInterdisciplinaryResult(currentPlayer.id, result);
+      syncFromStorage();
+    },
+    [currentPlayer, syncFromStorage]
+  );
+
   // Ações do Modo Professor
   const handleResetPlayerProgress = async (playerId) => {
     await storageService.resetPlayerProgress(playerId);
@@ -576,6 +590,12 @@ export default function App() {
               <PaintStudioView
                 currentPlayer={currentPlayer}
                 onSavePaintResult={handleSavePaintResult}
+                onExit={() => setActiveTab('informatica')}
+              />
+            ) : activeTab === 'interdisciplinar' ? (
+              <InterdisciplinaryLabView
+                currentPlayer={currentPlayer}
+                onSaveInterdisciplinaryResult={handleSaveInterdisciplinaryResult}
                 onExit={() => setActiveTab('informatica')}
               />
             ) : activeTab === 'arena' ? (

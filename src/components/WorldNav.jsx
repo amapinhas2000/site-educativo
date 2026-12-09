@@ -13,6 +13,7 @@ import {
   Monitor,
   FileText,
   Palette,
+  Compass,
   FlaskConical,
 } from 'lucide-react';
 import { WORLDS } from '../data';
@@ -47,6 +48,7 @@ export function WorldNav({
   const systemStars = sumProgressStars(playerProgress?.sistema);
   const wordStars = sumProgressStars(playerProgress?.wordlab);
   const paintStars = sumProgressStars(playerProgress?.paint);
+  const interStars = sumProgressStars(playerProgress?.interdisciplinar);
 
   const practicalGames = [
     {
@@ -148,6 +150,16 @@ export function WorldNav({
       idleRing: 'ring-2 ring-[#F472B6]/80',
       badge: `${paintStars}/24★`,
       title: 'Estúdio de desenho digital com Lápis, Pincel, Balde e Formas',
+    },
+    {
+      id: 'interdisciplinar',
+      label: 'MISSÕES 3 EM 1',
+      icon: Compass,
+      iconColor: 'text-[#EA580C]',
+      activeClass: 'btn-n64-yellow ring-3 ring-[#0C1530]',
+      idleRing: 'ring-2 ring-[#FB923C]/80',
+      badge: `${interStars}/9★`,
+      title: 'Português, Matemática e Geografia aplicados em tarefas práticas no PC',
     },
   ].filter((g) => !hiddenActivities.includes(g.id));
 
