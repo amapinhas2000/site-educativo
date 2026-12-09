@@ -110,14 +110,9 @@ export default function App() {
       return false;
     }
   });
-  const [hiddenActivities, setHiddenActivities] = useState(() => {
-    try {
-      const parsed = JSON.parse(localStorage.getItem('saber64_hidden_activities') || '[]');
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  });
+  const [hiddenActivities, setHiddenActivities] = useState(() =>
+    storageService.getHiddenActivities()
+  );
   const [muted, setMuted] = useState(() => soundEngine.isMuted());
   const [theme, setTheme] = useState(() => {
     try {
@@ -172,11 +167,7 @@ export default function App() {
       const next = isCurrentlyHidden
         ? prev.filter((id) => id !== activityId)
         : [...prev, activityId];
-      try {
-        localStorage.setItem('saber64_hidden_activities', JSON.stringify(next));
-      } catch {
-        // ignore
-      }
+      storageService.saveHiddenActivities(next);
       if (!isCurrentlyHidden && activeTab === activityId) {
         setActiveTab('informatica');
       }
@@ -186,17 +177,15 @@ export default function App() {
 
   const handleShowAllActivities = () => {
     setHiddenActivities([]);
-    try {
-      localStorage.setItem('saber64_hidden_activities', '[]');
-    } catch {
-      // ignore
-    }
+    storageService.saveHiddenActivities([]);
   };
 
   const syncFromStorage = useCallback(() => {
     setPlayers(storageService.getAllPlayers());
     setRanking(storageService.getRanking());
     setCurrentPlayer(storageService.getSessionPlayer());
+    const nextHidden = storageService.getHiddenActivities();
+    setHiddenActivities(nextHidden);
   }, []);
 
   // Sincronização inicial + Realtime do Ranking Geral com Supabase

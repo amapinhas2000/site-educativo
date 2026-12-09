@@ -12,7 +12,14 @@ const STORAGE_KEYS = {
   PLAYERS: 'saber64_v1_players',
   SESSION_PLAYER_ID: 'saber64_v1_session_player_id',
   INITIALIZED: 'saber64_v1_initialized',
+  HIDDEN_ACTIVITIES: 'saber64_hidden_activities',
 };
+
+const CONFIG_ROW_ID = '__saber64_config__';
+
+function isConfigRow(row) {
+  return Boolean(row && (row.id === CONFIG_ROW_ID || row.username === CONFIG_ROW_ID));
+}
 
 function createDemoPlayers() {
   return [
@@ -139,18 +146,71 @@ class HybridStorageService {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.PLAYERS);
       const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
+      return Array.isArray(parsed) ? parsed.filter((p) => !isConfigRow(p)) : [];
     } catch {
       return [];
     }
   }
 
   _writeLocalPlayers(players) {
-    localStorage.setItem(STORAGE_KEYS.PLAYERS, JSON.stringify(players));
+    const clean = (players || []).filter((p) => !isConfigRow(p));
+    localStorage.setItem(STORAGE_KEYS.PLAYERS, JSON.stringify(clean));
     localStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
   }
 
-  /** Sincroniza jogadores da nuvem (Supabase) para o cache local */
+  getHiddenActivities() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEYS.HIDDEN_ACTIVITIES) || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  async saveHiddenActivities(hiddenList = []) {
+    const cleanList = Array.isArray(hiddenList)
+      ? Array.from(new Set(hiddenList.filter((id) => typeof id === 'string' && id.trim())))
+      : [];
+
+    try {
+      localStorage.setItem(STORAGE_KEYS.HIDDEN_ACTIVITIES, JSON.stringify(cleanList));
+    } catch {
+      // ignore
+    }
+
+    if (isSupabaseConfigured && supabase) {
+      try {
+        const configRow = {
+          id: CONFIG_ROW_ID,
+          username: CONFIG_ROW_ID,
+          pin: '0000',
+          avatar_id: 'robo',
+          xp: 0,
+          is_demo: false,
+          progress: {
+            hiddenActivities: cleanList,
+            updatedAt: new Date().toISOString(),
+          },
+          created_at: new Date().toISOString(),
+        };
+        if (this.hasClassroomColumn) {
+          configRow.classroom = '_config';
+        }
+        const { error } = await supabase.from('saber64_players').upsert(configRow);
+        if (error && (error.code === 'PGRST204' || String(error.message).includes('classroom'))) {
+          this.hasClassroomColumn = false;
+          delete configRow.classroom;
+          await supabase.from('saber64_players').upsert(configRow);
+        }
+      } catch {
+        // fallback offline já salvo no localStorage
+      }
+    }
+
+    return cleanList;
+  }
+
+  /** Sincroniza jogadores e configuração global da nuvem (Supabase) para o cache local */
   async refreshFromCloud() {
     if (!isSupabaseConfigured || !supabase) {
       return this._readLocalPlayers();
@@ -169,7 +229,20 @@ class HybridStorageService {
 
       this.cloudReady = true;
 
-      const players = (data || []).map(rowToPlayer);
+      const allRows = data || [];
+      const configRow = allRows.find((r) => isConfigRow(r));
+      if (configRow && Array.isArray(configRow.progress?.hiddenActivities)) {
+        try {
+          localStorage.setItem(
+            STORAGE_KEYS.HIDDEN_ACTIVITIES,
+            JSON.stringify(configRow.progress.hiddenActivities)
+          );
+        } catch {
+          // ignore
+        }
+      }
+
+      const players = allRows.filter((r) => !isConfigRow(r)).map(rowToPlayer);
       this._writeLocalPlayers(players);
       return players;
     } catch {
@@ -808,7 +881,7 @@ class HybridStorageService {
     this.setSessionPlayerId(null);
     if (isSupabaseConfigured && supabase) {
       try {
-        await supabase.from('saber64_players').delete().neq('id', '');
+        await supabase.from('saber64_players').delete().neq('id', CONFIG_ROW_ID);
         if (withDemo) {
           await this._upsertCloudRows(nextPlayers);
         }

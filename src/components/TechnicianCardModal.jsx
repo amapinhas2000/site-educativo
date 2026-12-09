@@ -66,7 +66,7 @@ function computeTechnicianProfile(player) {
 
   const bestWpm = progress.digitacao?.bestWpm || 0;
 
-  // Estrelas totais (mundos + jogos práticos)
+  // Estrelas totais (mundos + jogos práticos + Windows & Web + KIDS 64)
   const totalStarsAll =
     stats.totalStars +
     sumStars(progress.digitacao) +
@@ -74,7 +74,9 @@ function computeTechnicianProfile(player) {
     sumStars(progress.detetive) +
     sumStars(progress.mouse) +
     sumStars(progress.robologico) +
-    sumStars(progress.atalhos);
+    sumStars(progress.atalhos) +
+    sumStars(progress.sistema) +
+    sumStars(progress.kids);
 
   const stamps = [
     {

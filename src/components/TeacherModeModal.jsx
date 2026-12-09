@@ -614,7 +614,7 @@ export function TeacherModeModal({
                       🎛️ ATIVIDADES VISÍVEIS NA BARRA DO LABORATÓRIO PRÁTICO
                     </h3>
                     <p className="text-xs font-bold text-slate-600">
-                      Desative com 1 clique os jogos que não combinam com a turma de hoje. O progresso salvo de ninguém é apagado!
+                      Desative com 1 clique os jogos que não combinam com a turma de hoje. Salva na nuvem para todos os PCs da sala e não apaga o progresso de ninguém!
                     </p>
                   </div>
                   {hiddenActivities.length > 0 && onShowAllActivities && (
@@ -623,7 +623,7 @@ export function TeacherModeModal({
                       onClick={() => {
                         soundEngine.playClick();
                         onShowAllActivities();
-                        notify('Todas as 7 atividades estão visíveis novamente!');
+                        notify('Todas as atividades estão visíveis novamente em toda a sala!');
                       }}
                       className="btn-n64 btn-n64-blue px-3.5 py-2 text-xs font-arcade"
                     >
